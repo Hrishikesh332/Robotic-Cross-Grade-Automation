@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site Handover Workflow</title>
+<meta name="claude:search" content="A swimlane workflow diagram for a connected pharma site, showing how mobile robots move materials from the warehouse to manufacturing, samples to the QC lab, and results back, with a signed handover checkpoint at every change of custody. A second diagram shows the life of one transfer order and where its exceptions branch off. It looks like a process map with coloured lanes and a ledger strip underneath.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a process map the team pitches from, read by judges and the other two teams
+ IDEA a GMP swimlane map: one lane per area, robot moves as thick roads, signed checkpoints as stations
+ PICTURE the full loop warehouse → manufacturing → QC → QA → back to the warehouse, with a ledger strip beneath
+ COLOUR same as the framework page: concrete warehouse, emerald manufacturing, pale pink QC lab, red only for failures
+ TYPE Schibsted Grotesk 800 display, Schibsted Grotesk text
+ LAYOUT title and summary, the swimlane full width, then the transfer-order lifecycle, then who owns what */
+:root{color-scheme:light dark;--f:'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b1a13,#e6f1eb);--mut:light-dark(#4b5b53,#a3b8ad);--rule:light-dark(#d6dcd8,#203a2d);--panel:light-dark(#f2f5f3,#0a1f16);--wh:light-dark(#e2e0d8,#1b2722);--mfg:light-dark(#00a86b,#0b6b47);--qc:light-dark(#ffd6e0,#4a2432);--qa:light-dark(#e6ecf4,#16222e);--em:light-dark(#00875a,#3ddc97);--alert:light-dark(#c8102e,#ff7a8a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1400px;margin:0 auto}
+.alt{background:var(--panel)}
+h1{font-size:clamp(32px,4.2vw,50px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 14px;text-wrap:balance;max-width:24ch}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.08;letter-spacing:-.015em;font-weight:800;margin:0 0 10px;text-wrap:balance}
+p{margin:0 0 12px;max-width:72ch}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.sc{overflow-x:auto;margin-top:20px;-webkit-overflow-scrolling:touch}
+.sc svg{display:block;width:100%;height:auto;color:var(--ink)}
+.s1{min-width:1100px}
+.s2{min-width:880px}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px;max-width:90ch}
+.lg{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:16px;font-size:14px}
+.lg span{display:flex;align-items:center;gap:8px}
+.lg svg{flex:none;color:var(--ink)}
+.hint{display:none;font-size:13px;color:var(--mut);margin:8px 0 0}
+/* svg classes */
+.lane-wh{fill:var(--wh)}.lane-mfg{fill:var(--mfg)}.lane-qc{fill:var(--qc)}.lane-qa{fill:var(--qa)}
+.ln{font:800 17px var(--f);fill:currentColor}
+.ls{font:400 13px var(--f);fill:currentColor}
+.tagr{fill:var(--bg);stroke:currentColor;stroke-width:1.25}
+.tagt{font:600 11.5px var(--f);fill:currentColor}
+.bx{fill:var(--bg);stroke:currentColor;stroke-width:1.5}
+.bt{font:800 13px var(--f);fill:currentColor}
+.bs{font:400 11.5px var(--f);fill:var(--mut)}
+.cp{fill:var(--bg);stroke:currentColor;stroke-width:3}
+.cpw{fill:var(--em);stroke:var(--em);stroke-width:3}
+.cid{font:800 12px var(--f);fill:currentColor}
+.cidw{font:800 12px var(--f);fill:var(--bg)}
+.cl{font:800 12.5px var(--f);fill:currentColor}
+.road{stroke:currentColor;stroke-width:9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ar{stroke:currentColor;stroke-width:1.75;fill:none}
+.da{stroke:currentColor;stroke-width:1.75;fill:none;stroke-dasharray:6 5}
+.al{font:600 12px var(--f);fill:currentColor}
+.lbg{fill:var(--bg);opacity:.9}
+.led{fill:currentColor}
+.ledt{font:800 15px var(--f);fill:var(--bg)}
+.leds{font:400 13px var(--f);fill:var(--bg)}
+.nt{fill:var(--em)}
+.ntt{font:800 11px var(--f);fill:var(--bg)}
+.pl{fill:var(--bg);stroke:currentColor;stroke-width:1.75}
+.plg{fill:var(--em);stroke:var(--em);stroke-width:1.75}
+.pt{font:800 13.5px var(--f);fill:currentColor}
+.ptw{font:800 13.5px var(--f);fill:var(--bg)}
+.who{font:600 12px var(--f);fill:var(--mut)}
+.whog{font:800 12px var(--f);fill:var(--em)}
+.ex{fill:var(--bg);stroke:var(--alert);stroke-width:1.75}
+.ext{font:800 13.5px var(--f);fill:var(--alert)}
+.exs{font:400 12px var(--f);fill:currentColor}
+.ea{stroke:var(--alert);stroke-width:1.75;fill:none;stroke-dasharray:5 4}
+.eh{fill:var(--alert)}
+.ah{fill:currentColor}
+/* owner grid */
+.own{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 28px;margin-top:24px}
+.own div{border-top:3px solid var(--ink);padding-top:10px}
+.own div.us{border-top-color:var(--em)}
+.own b{display:block;font-size:18px;line-height:1.2;margin-bottom:4px}
+.own p{font-size:15px;margin:0 0 6px}
+.own .k{font-size:13px;font-weight:600;color:var(--mut);margin:8px 0 2px}
+footer p{font-size:14px}
+@media(max-width:1100px){.hint{display:block}}
+@media(max-width:900px){.own{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.own{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap">
+  <h1>One connected site: every robot move ends in a signed handover</h1>
+  <p>The end-to-end workflow for the hackathon challenge “One connected pharma site”. Materials go from the warehouse to the line, a sample goes from the line to the QC lab, the result comes back, and QA’s decision closes the loop in the warehouse. Each change of custody is a checkpoint where the sender releases and the receiver accepts, and both sign into one handover ledger.</p>
+  <p class="mut small">Our team designs the warehouse lane in depth. The other lanes show the handovers we agree with the manufacturing and QC teams. Times and IDs are examples to discuss.</p>
+ </div>
+</header>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <figure>
+   <div class="sc">
+   <svg class="s1" viewBox="0 0 1760 700" role="img" aria-label="Swimlane workflow across warehouse, manufacturing, QC lab and QA. Robots carry a sealed tote from warehouse release 1a through airlock 1b to line-side acceptance 1c, carry a sample from release 2a to QC receipt 2b, and carry returns from Ra back to the warehouse at Rb. The QC result is approved at checkpoint 3, recorded in eBR, and QA's disposition updates lot status in the warehouse. Every checkpoint writes a signed event to one handover ledger.">
+    <defs>
+     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+     <marker id="r" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+    </defs>
+
+    <!-- lanes -->
+    <rect class="lane-wh" x="0" y="40" width="1760" height="150"/>
+    <rect class="lane-mfg" x="0" y="190" width="1760" height="180"/>
+    <rect class="lane-qc" x="0" y="370" width="1760" height="120"/>
+    <rect class="lane-qa" x="0" y="490" width="1760" height="100"/>
+    <line x1="170" y1="40" x2="170" y2="590" stroke="currentColor" stroke-opacity=".25"/>
+
+    <text class="ln" x="20" y="102">Warehouse</text>
+    <rect class="tagr" x="20" y="114" width="70" height="22" rx="11"/><text class="tagt" x="55" y="129" text-anchor="middle">our team</text>
+    <text class="ls" x="20" y="158">WMS, dock team,</text><text class="ls" x="20" y="175">operators</text>
+    <text class="ln" x="20" y="268">Manufacturing</text>
+    <text class="ls" x="20" y="290">MES, eBR,</text><text class="ls" x="20" y="307">line operators</text>
+    <text class="ln" x="20" y="420">QC lab</text>
+    <text class="ls" x="20" y="442">LIMS, orchestrator</text>
+    <text class="ln" x="20" y="535">QA</text>
+    <text class="ls" x="20" y="557">disposition</text>
+
+    <!-- column header -->
+    <text class="who" x="230" y="26" text-anchor="middle">Inbound</text>
+    <text class="who" x="590" y="26" text-anchor="middle">Kit for the order</text>
+    <text class="who" x="950" y="26" text-anchor="middle">Handover 1: materials</text>
+    <text class="who" x="1370" y="26" text-anchor="middle">Handover 2: sample · R: returns</text>
+    <text class="who" x="1650" y="26" text-anchor="middle">Handover 3: result</text>
+
+    <!-- data flows (dashed) -->
+    <path class="da" d="M230,140V540H298" marker-end="url(#a)"/>
+    <text class="al" x="238" y="415">lot sampled</text>
+    <path class="da" d="M350,515V135Q350,115 370,115H418" marker-end="url(#a)"/>
+    <text class="al" x="358" y="415">released</text>
+    <path class="da" d="M520,300H590V142" marker-end="url(#a)"/>
+    <text class="al" x="598" y="236">kit request</text>
+    <path class="da" d="M1670,412V327" marker-end="url(#a)"/>
+    <text class="al" x="1678" y="374">result</text>
+    <path class="da" d="M1670,452V513" marker-end="url(#a)"/>
+    <path class="da" d="M1618,540H402" marker-end="url(#a)"/>
+    <rect class="lbg" x="560" y="514" width="400" height="20" rx="4"/>
+    <text class="al" x="760" y="528" text-anchor="middle">lot status back to WMS · checked again at pick and at 1a</text>
+
+    <!-- in-area flows -->
+    <path class="ar" d="M520,115H538" marker-end="url(#a)"/>
+    <path class="ar" d="M640,115H658" marker-end="url(#a)"/>
+    <path class="ar" d="M760,115H810" marker-end="url(#a)"/>
+    <path class="ar" d="M1088,300H1138" marker-end="url(#a)"/>
+    <path class="ar" d="M1240,300H1290" marker-end="url(#a)"/>
+    <path class="ar" d="M1190,275V230H1350" marker-end="url(#a)"/>
+    <text class="al" x="1270" y="222" text-anchor="middle">order close-out</text>
+    <path class="ar" d="M1448,430H1498" marker-end="url(#a)"/>
+    <path class="ar" d="M1600,430H1650" marker-end="url(#a)"/>
+
+    <!-- robot roads -->
+    <path class="road" d="M849,115H880Q900,115 900,135V280Q900,300 920,300H926" marker-end="url(#r)"/>
+    <text class="al" x="910" y="214">robot,</text><text class="al" x="910" y="229">sealed tote</text>
+    <path class="road" d="M969,300H1046" marker-end="url(#r)"/>
+    <text class="al" x="1010" y="288" text-anchor="middle">clean side</text>
+    <path class="road" d="M1310,319V410Q1310,430 1330,430H1406" marker-end="url(#r)"/>
+    <text class="al" x="1320" y="392">robot, locked</text><text class="al" x="1320" y="407">logged box</text>
+    <path class="road" d="M1389,230H1460Q1480,230 1480,210V135Q1480,115 1500,115H1526" marker-end="url(#r)"/>
+    <text class="al" x="1490" y="170">robot</text>
+
+    <!-- boxes -->
+    <g><rect class="bx" x="180" y="90" width="100" height="50" rx="6"/><text class="bt" x="230" y="111" text-anchor="middle">Receive</text><text class="bs" x="230" y="128" text-anchor="middle">into quarantine</text></g>
+    <g><rect class="bx" x="420" y="90" width="100" height="50" rx="6"/><text class="bt" x="470" y="111" text-anchor="middle">Put away</text><text class="bs" x="470" y="128" text-anchor="middle">by zone, FEFO</text></g>
+    <g><rect class="bx" x="540" y="90" width="100" height="50" rx="6"/><text class="bt" x="590" y="111" text-anchor="middle">Pick and kit</text><text class="bs" x="590" y="128" text-anchor="middle">scan every lot</text></g>
+    <g><rect class="bx" x="660" y="90" width="100" height="50" rx="6"/><text class="bt" x="710" y="111" text-anchor="middle">Stage</text><text class="bs" x="710" y="128" text-anchor="middle">sealed tote</text></g>
+    <g><rect class="bx" x="420" y="275" width="100" height="50" rx="6"/><text class="bt" x="470" y="296" text-anchor="middle">Order released</text><text class="bs" x="470" y="313" text-anchor="middle">MES asks for kit</text></g>
+    <g><rect class="bx" x="1140" y="275" width="100" height="50" rx="6"/><text class="bt" x="1190" y="296" text-anchor="middle">Make, sample</text><text class="bs" x="1190" y="313" text-anchor="middle">eBR step</text></g>
+    <g><rect class="bx" x="1620" y="275" width="100" height="50" rx="6"/><text class="bt" x="1670" y="296" text-anchor="middle">eBR records</text><text class="bs" x="1670" y="313" text-anchor="middle">next step</text></g>
+    <g><rect class="bx" x="1500" y="405" width="100" height="50" rx="6"/><text class="bt" x="1550" y="426" text-anchor="middle">Test</text><text class="bs" x="1550" y="443" text-anchor="middle">prep, HPLC, SiLA 2</text></g>
+    <g><rect class="bx" x="300" y="515" width="100" height="50" rx="6"/><text class="bt" x="350" y="536" text-anchor="middle">Release lot</text><text class="bs" x="350" y="553" text-anchor="middle">LIMS → WMS</text></g>
+    <g><rect class="bx" x="1620" y="515" width="100" height="50" rx="6"/><text class="bt" x="1670" y="536" text-anchor="middle">Disposition</text><text class="bs" x="1670" y="553" text-anchor="middle">QA decides lot</text></g>
+
+    <!-- checkpoints -->
+    <g><circle class="cpw" cx="830" cy="115" r="18"/><text class="cidw" x="830" y="119" text-anchor="middle">1a</text><text class="cl" x="830" y="152" text-anchor="middle">Release</text><text class="bs" x="830" y="167" text-anchor="middle">dispatch dock</text></g>
+    <g><circle class="cp" cx="950" cy="300" r="18"/><text class="cid" x="950" y="304" text-anchor="middle">1b</text><text class="cl" x="950" y="337" text-anchor="middle">Airlock</text></g>
+    <g><circle class="cp" cx="1070" cy="300" r="18"/><text class="cid" x="1070" y="304" text-anchor="middle">1c</text><text class="cl" x="1070" y="337" text-anchor="middle">Accept</text><text class="bs" x="1070" y="352" text-anchor="middle" style="fill:currentColor">line-side</text></g>
+    <g><circle class="cp" cx="1310" cy="300" r="18"/><text class="cid" x="1310" y="304" text-anchor="middle">2a</text><text class="cl" x="1310" y="272" text-anchor="middle">Release sample</text></g>
+    <g><circle class="cp" cx="1370" cy="230" r="18"/><text class="cid" x="1370" y="234" text-anchor="middle">Ra</text><text class="cl" x="1395" y="262">Release returns</text></g>
+    <g><circle class="cp" cx="1430" cy="430" r="18"/><text class="cid" x="1430" y="434" text-anchor="middle">2b</text><text class="cl" x="1430" y="467" text-anchor="middle">Accept sample</text></g>
+    <g><circle class="cpw" cx="1550" cy="115" r="18"/><text class="cidw" x="1550" y="119" text-anchor="middle">Rb</text><text class="cl" x="1550" y="152" text-anchor="middle">Accept returns</text><text class="bs" x="1550" y="167" text-anchor="middle">stock or quarantine</text></g>
+    <g><circle class="cp" cx="1670" cy="430" r="18"/><text class="cid" x="1670" y="434" text-anchor="middle">3</text><text class="cl" x="1694" y="426">Approve</text><text class="cl" x="1694" y="441">result</text></g>
+
+    <!-- ledger -->
+    <rect class="led" x="0" y="610" width="1760" height="58" rx="0"/>
+    <text class="ledt" x="20" y="636">Handover ledger</text>
+    <text class="leds" x="20" y="655">append-only, e-signed, hash-chained, on-prem</text>
+    <text class="leds" x="470" y="645">one signed event per checkpoint →</text>
+    <g>
+     <circle class="nt" cx="830" cy="639" r="14"/><text class="ntt" x="830" y="643" text-anchor="middle">1a</text>
+     <circle class="nt" cx="950" cy="639" r="14"/><text class="ntt" x="950" y="643" text-anchor="middle">1b</text>
+     <circle class="nt" cx="1070" cy="639" r="14"/><text class="ntt" x="1070" y="643" text-anchor="middle">1c</text>
+     <circle class="nt" cx="1310" cy="639" r="14"/><text class="ntt" x="1310" y="643" text-anchor="middle">2a</text>
+     <circle class="nt" cx="1370" cy="639" r="14"/><text class="ntt" x="1370" y="643" text-anchor="middle">Ra</text>
+     <circle class="nt" cx="1430" cy="639" r="14"/><text class="ntt" x="1430" y="643" text-anchor="middle">2b</text>
+     <circle class="nt" cx="1550" cy="639" r="14"/><text class="ntt" x="1550" y="643" text-anchor="middle">Rb</text>
+     <circle class="nt" cx="1670" cy="639" r="14"/><text class="ntt" x="1670" y="643" text-anchor="middle">3</text>
+    </g>
+   </svg>
+   </div>
+   <p class="hint">Scroll sideways to see the whole flow.</p>
+   <div class="lg" aria-hidden="true">
+    <span><svg width="40" height="12"><line x1="2" y1="6" x2="38" y2="6" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></svg>Robot carries the item</span>
+    <span><svg width="40" height="12"><line x1="2" y1="6" x2="32" y2="6" stroke="currentColor" stroke-width="1.75"/><path d="M30,2L38,6L30,10z" fill="currentColor"/></svg>Work inside one area</span>
+    <span><svg width="40" height="12"><line x1="2" y1="6" x2="32" y2="6" stroke="currentColor" stroke-width="1.75" stroke-dasharray="6 5"/><path d="M30,2L38,6L30,10z" fill="currentColor"/></svg>Data between systems</span>
+    <span><svg width="24" height="24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3"/></svg>Signed checkpoint: sender releases, receiver accepts</span>
+    <span><svg width="24" height="24"><circle cx="12" cy="12" r="9" fill="var(--em)"/></svg>Warehouse checkpoint (our team)</span>
+   </div>
+   <figcaption>Read left to right. Robots never cross the cleanroom grade: at 1b a person or a clean-side robot takes the tote through the airlock. The QA disposition at the bottom feeds lot status back into the warehouse, so the next release at 1a checks it again.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2>Every move is one transfer order, and every exception has an exit</h2>
+  <p>WMS, MES or LIMS raises the order, the dispatcher runs it, and each state change becomes a ledger event. The two green states need a person’s scan and e-signature. Red boxes are where an order leaves the happy path, with who acts first.</p>
+  <figure>
+   <div class="sc">
+   <svg class="s2" viewBox="0 0 1220 330" role="img" aria-label="Transfer order lifecycle: Requested, Assigned, At pickup, Released (signed by sender), In transit, Arrived, Accepted (signed by receiver), Closed. Exceptions: manual fallback from any state when systems are down; On hold from In transit on fire alarm or robot fault; Escalated from Arrived when nobody accepts within 10 minutes; Rejected from Accepted when the seal, temperature or hold time fails.">
+    <defs>
+     <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" class="ah"/></marker>
+     <marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" class="eh"/></marker>
+    </defs>
+    <g id="states"></g>
+    <!-- exceptions -->
+    <text class="who" x="175" y="196" text-anchor="middle">from any state</text>
+    <path class="ea" d="M660,112L598,204" marker-end="url(#e)"/>
+    <path class="ea" d="M805,112L834,204" marker-end="url(#e)"/>
+    <path class="ea" d="M950,112L1076,204" marker-end="url(#e)"/>
+    <g>
+     <rect class="ex" x="70" y="208" width="210" height="82" rx="8"/>
+     <text class="ext" x="84" y="232">Manual fallback</text>
+     <text class="exs" x="84" y="252">Dispatcher, ledger or network down</text>
+     <text class="exs" x="84" y="268">Paper custody form, reconciled</text>
+     <text class="exs" x="84" y="283">later and marked as late · IT/OT</text>
+    </g>
+    <g>
+     <rect class="ex" x="485" y="208" width="210" height="82" rx="8"/>
+     <text class="ext" x="499" y="232">On hold</text>
+     <text class="exs" x="499" y="252">Fire alarm or robot fault</text>
+     <text class="exs" x="499" y="268">Resume, or reassign with seal</text>
+     <text class="exs" x="499" y="283">intact · fleet coordinator</text>
+    </g>
+    <g>
+     <rect class="ex" x="735" y="208" width="210" height="82" rx="8"/>
+     <text class="ext" x="749" y="232">Escalated</text>
+     <text class="exs" x="749" y="252">Nobody accepts within 10 min</text>
+     <text class="exs" x="749" y="268">Robot goes to holding point</text>
+     <text class="exs" x="749" y="283">area lead, then coordinator</text>
+    </g>
+    <g>
+     <rect class="ex" x="985" y="208" width="210" height="82" rx="8"/>
+     <text class="ext" x="999" y="232">Rejected, with reason</text>
+     <text class="exs" x="999" y="252">Seal, temperature or hold time</text>
+     <text class="exs" x="999" y="268">QA opens deviation; MES asks</text>
+     <text class="exs" x="999" y="283">for a resample · receiver</text>
+    </g>
+   </svg>
+   </div>
+   <p class="hint">Scroll sideways to see all states.</p>
+   <figcaption>A rejection can also happen at release (wrong, expired or unreleased lot at 1a): the robot does not leave, and the warehouse lead handles it.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Who owns each lane, and what they sign</h2>
+  <div class="own">
+   <div class="us"><b>Warehouse (our team)</b><p>Receive, put away, pick and kit by FEFO, stage, dispatch, take returns.</p><p class="k">Signs</p><p>1a release, Rb accept</p><p class="k">First call on failure</p><p>Warehouse operator, then warehouse lead</p></div>
+   <div><b>Manufacturing</b><p>Requests kits, brings totes through the airlock, samples, closes out orders.</p><p class="k">Signs</p><p>1b, 1c accept, 2a release, Ra release</p><p class="k">First call on failure</p><p>Line operator, then shift lead</p></div>
+   <div><b>QC lab</b><p>Receives samples, runs prep and HPLC through the orchestrator, reviews results.</p><p class="k">Signs</p><p>2b accept, 3 approve</p><p class="k">First call on failure</p><p>QC sample coordinator, then lab lead</p></div>
+   <div><b>Across the site</b><p>Fleet coordinator watches every order on one board. QA owns the custody procedure and the lot disposition.</p><p class="k">Signs</p><p>QA disposition into WMS</p><p class="k">First call on failure</p><p>Fleet coordinator for robots, doors and alarms</p></div>
+  </div>
+ </div>
+</section>
+
+<footer class="band alt">
+ <div class="wrap">
+  <p class="mut">Built from the challenge brief, its background slides and our handover framework page. The detail behind each checkpoint, interface and failure is on the framework page.</p>
+ </div>
+</footer>
+
+<script>
+{
+ const S=[["Requested","WMS, MES, LIMS",0],["Assigned","dispatcher",0],["At pickup","robot",0],["Released","sender signs",1],["In transit","robot",0],["Arrived","robot",0],["Accepted","receiver signs",1],["Closed","ledger",0]];
+ const g=document.getElementById('states');
+ g.innerHTML=S.map(([n,w,s],i)=>{const x=80+i*145;
+  return `<text class="${s?'whog':'who'}" x="${x}" y="58" text-anchor="middle">${w}</text>`+
+  `<rect class="${s?'plg':'pl'}" x="${x-62}" y="70" width="124" height="40" rx="20"/>`+
+  `<text class="${s?'ptw':'pt'}" x="${x}" y="95" text-anchor="middle">${n}</text>`+
+  (i<S.length-1?`<path class="ar" d="M${x+63},90H${x+82}" marker-end="url(#b)"/>`:'');}).join('');
+}
+</script>
+</body>
+</html>
