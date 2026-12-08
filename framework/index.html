@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connected Site Handover Framework</title>
+<meta name="claude:search" content="A hackathon concept that extends Laboratory Automation Plug and Play (LAPP) to a whole pharma site: warehouse, manufacturing and QC lab connect through a shared event backbone and one data model instead of a monolith or point-to-point links. It opens with an animated site route map, then covers five design rules, the brief's seven deliverables, the eight-step end-to-end workflow, the warehouse in depth, handover contracts, a system diagram with missing standards marked, trusted data sources, robot sharing and priority, two exception walk-throughs, GxP and cybersecurity, a 12-week pilot, a roadmap, a people and change plan, recommendations to suppliers and industry groups, value, and the research behind it. Similar to a solution architecture brief or pitch document.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical concept that judges and three hackathon teams read and pitch from
+   IDEA a GMP site route map: areas as flat colour fields, handover checkpoints as stations, one shared event strip under them all
+   PICTURE the route from warehouse to QC lab, a robot travelling it while each checkpoint drops a custody event onto the backbone
+   COLOUR white ground, near-black ink, concrete warehouse, emerald manufacturing, pale pink QC lab, red only for failures and gaps
+   TYPE Schibsted Grotesk 800 for display, Schibsted Grotesk for text
+   LAYOUT title and summary across the top, route map full bleed beneath; full-width sections after; on a phone the route turns vertical */
+:root{color-scheme:light dark;--f:'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b1a13,#e6f1eb);--mut:light-dark(#4b5b53,#a3b8ad);--rule:light-dark(#d6dcd8,#203a2d);--panel:light-dark(#f2f5f3,#0a1f16);--wh:light-dark(#e2e0d8,#1b2722);--mfg:light-dark(#00a86b,#0b6b47);--qc:light-dark(#ffd6e0,#4a2432);--zink:light-dark(#04140d,#eef8f2);--em:light-dark(#00875a,#3ddc97);--alert:light-dark(#c8102e,#ff7a8a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+h1{font-size:clamp(32px,4.2vw,50px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.08;letter-spacing:-.015em;font-weight:800;margin:0 0 12px;text-wrap:balance;max-width:34ch}
+h3{font-size:20px;line-height:1.2;margin:0 0 8px;font-weight:800}
+h3.sp{margin-top:40px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:17px}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px 48px;align-items:end;padding-bottom:28px}
+.top p:last-child{margin:0}
+.route{position:relative;height:420px}
+.route>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{font-size:14px;color:var(--mut);margin:12px 0 0;max-width:none}
+.links{display:flex;gap:2px;overflow-x:auto;white-space:nowrap;border-block:1px solid var(--rule);background:var(--bg);padding:4px max(5vw,16px)}
+.links a{flex:none;text-decoration:none;padding:10px;border-radius:8px;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+.links a:hover,.links a:focus-visible{background:var(--panel)}
+.z.wh{fill:var(--wh)}
+.z.mfg{fill:var(--mfg)}
+.z.qc{fill:var(--qc)}
+.zn{font:800 18px var(--f);fill:var(--zink)}
+.zs{font:400 14px var(--f);fill:var(--zink)}
+.chip{fill:var(--bg);stroke:var(--zink);stroke-width:1.5}
+.chipt{font:600 13px var(--f);fill:var(--ink)}
+.road{stroke:var(--ink);stroke-width:18;stroke-linecap:round;fill:none}
+.inner{stroke:var(--zink);stroke-width:2.5;stroke-dasharray:2 6;stroke-linecap:round;fill:none}
+.rl{font:600 12px var(--f);fill:var(--bg)}
+.lock{fill:color-mix(in srgb,var(--bg) 50%,transparent);stroke:var(--zink);stroke-width:1.5}
+.st{cursor:pointer;outline:none}
+.st .c{fill:var(--bg);stroke:var(--ink);stroke-width:3}
+.st .ring{fill:transparent;stroke:var(--zink);stroke-width:3;opacity:0;transition:opacity .2s}
+.st.on .ring,.st:hover .ring,.st:focus-visible .ring{opacity:1}
+.sid{font:800 12px var(--f);fill:var(--ink);pointer-events:none}
+.sl{font:800 13px var(--f);fill:var(--zink)}
+.ss{font:400 13px var(--f);fill:var(--zink)}
+.drop{stroke:var(--zink);stroke-width:1.5;stroke-dasharray:2 4;fill:none}
+.led{fill:var(--ink)}
+.ledt{font:400 14px var(--f);fill:var(--bg)}
+.ledt .b{font-weight:800}
+.notch{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+.notch.on{fill:var(--em)}
+.loop{fill:none;stroke:var(--zink);stroke-width:1.75;stroke-dasharray:6 5}
+.lt{font:600 12px var(--f);fill:var(--zink)}
+.ahp{fill:var(--zink)}
+.bb{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}
+.bp{fill:var(--ink)}
+.r5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;margin-top:20px}
+.r5 div{border-top:3px solid var(--em);padding-top:10px}
+.r5 .n{font-size:28px;font-weight:800;line-height:1}
+.r5 b{display:block;font-size:17px;line-height:1.25;margin:6px 0}
+.r5 p{font-size:14.5px;margin:0}
+.dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.dl a{display:block;text-decoration:none;border:1px solid var(--rule);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.dl a:hover,.dl a:focus-visible{border-color:var(--ink)}
+.dl .k{font-size:13px;font-weight:600;color:var(--mut)}
+.dl b{display:block;font-size:17px;line-height:1.25;margin:2px 0 6px}
+.dl p{font-size:14.5px;margin:0}
+.wf{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px;position:relative}
+.wf::before{content:'';position:absolute;left:0;right:0;top:15px;height:10px;border-radius:5px;background:var(--ink)}
+.wf li{position:relative;padding-top:44px}
+.wf li::before{content:attr(data-n);position:absolute;top:2px;left:0;width:36px;height:36px;border-radius:50%;background:var(--bg);border:3px solid var(--ink);display:grid;place-items:center;font-weight:800;font-size:13px}
+.wf li.sg::before{background:var(--em);border-color:var(--em);color:var(--bg)}
+.wf b{display:block;font-size:17px;line-height:1.2}
+.wf .who{font-size:13px;font-weight:600;color:var(--mut);margin:2px 0 6px}
+.wf p{font-size:14.5px;margin:0 0 6px}
+.wf .bot{font-size:13.5px;border-top:1px solid var(--rule);padding-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;margin-top:32px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px;margin-top:24px}
+.rules{margin:0;padding-left:20px}
+.rules li{margin-bottom:8px}
+.hos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.ho{border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--bg);scroll-margin-top:80px;transition:outline-color .3s;outline:3px solid transparent;outline-offset:3px}
+.ho.flash{outline-color:var(--ink)}
+.ho header{display:flex;gap:14px;align-items:center;padding:14px 18px;color:var(--zink);background:linear-gradient(90deg,var(--a) 0 50%,var(--b) 50% 100%)}
+.ho header h3{margin:0}
+.ho header p{margin:0;font-size:14px}
+.hn{font-size:40px;font-weight:800;line-height:1;min-width:1.2em}
+.ho dl{margin:0;padding:14px 18px 6px;display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:0 16px}
+.ho dt{font-size:13px;font-weight:600;color:var(--mut);padding:9px 0;border-top:1px solid var(--rule)}
+.ho dd{margin:0;padding:8px 0;border-top:1px solid var(--rule);font-size:15px}
+.ho dt:first-of-type,.ho dd:first-of-type{border-top:0}
+.contract{margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px 40px;align-items:start}
+.contract ul{margin:0;padding-left:20px;columns:2;column-gap:40px}
+.contract li{break-inside:avoid;margin-bottom:6px}
+.arch{overflow-x:auto;margin-top:20px}
+.arch svg{display:block;min-width:900px;width:100%;height:auto;color:var(--ink)}
+.bandL{fill:var(--panel)}
+.alt .bandL{fill:var(--bg)}
+.bx rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.25}
+.alt .bx rect{fill:var(--panel)}
+.bx.new rect{stroke:var(--em);stroke-width:3}
+.bx.leg rect{stroke-dasharray:5 4}
+.bt{font:800 14px var(--f);fill:currentColor}
+.bs{font:400 12px var(--f);fill:var(--mut)}
+.al{font:600 12px var(--f);fill:var(--mut)}
+.ar{stroke:currentColor;stroke-width:1.5;fill:none}
+.alab{font:600 12px var(--f);fill:currentColor}
+.ahp2{fill:currentColor}
+.bus{fill:var(--ink)}
+.bust{font:400 14px var(--f);fill:var(--bg)}
+.bust .b{font-weight:800}
+.gapl{stroke:var(--alert);stroke-width:2;stroke-dasharray:5 4;fill:none}
+.gb{fill:var(--alert)}
+.gbt{font:800 11px var(--f);fill:var(--bg)}
+.gtx{font:600 12px var(--f);fill:var(--alert)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px}
+.lv{margin-top:32px;display:grid;gap:0;max-width:900px}
+.lv div{display:grid;grid-template-columns:11em minmax(0,1fr);gap:16px;padding:10px 0;border-top:1px solid var(--rule)}
+.lv div.hit{background:color-mix(in srgb,var(--em) 14%,transparent);border-top-color:var(--em);padding-inline:10px}
+.lv b{font-weight:800}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child,th:first-child{padding-left:0}
+tr.wrow td{background:color-mix(in srgb,var(--wh) 60%,transparent)}
+tr.wrow td:first-child{padding-left:8px}
+tr.sgr td:first-child b{color:var(--em)}
+.nw{white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid currentColor;margin-left:4px;white-space:nowrap}
+.tag.g{color:var(--em)}
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 10px}
+.pill{padding:6px 12px;border-radius:999px;border:1.5px solid var(--ink);font-weight:600;font-size:14px;white-space:nowrap;background:var(--bg)}
+.pill.sg{background:var(--em);border-color:var(--em);color:var(--bg)}
+.pill.ex{border-color:var(--alert);color:var(--alert)}
+.arw{color:var(--mut)}
+.exs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:10px 0 24px}
+.exs div{font-size:14.5px}
+.var4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:16px}
+.var4 div{border-top:2px solid var(--ink);padding-top:10px;font-size:15px}
+.var4 b{display:block;font-size:16.5px;line-height:1.25;margin-bottom:4px}
+.codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px}
+.code{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.alt .code{background:var(--bg)}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 6px 6px 16px;border-bottom:1px solid var(--rule)}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.copy{font:600 14px var(--f);min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy:hover{background:var(--panel)}
+.copy:focus-visible,.st:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.p1{color:var(--alert);font-weight:800}
+.box{border:1px solid var(--rule);border-radius:10px;padding:16px 18px;background:var(--bg)}
+.alt .box{background:var(--bg)}
+.box ol,.box ul{margin:8px 0 0;padding-left:20px}
+.box li{margin-bottom:6px;font-size:15px}
+.xc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:20px}
+.xcard{border:1px solid var(--rule);border-top:5px solid var(--alert);border-radius:10px;padding:16px 18px 10px;background:var(--bg)}
+.xcard .k{font-size:13px;font-weight:600;color:var(--alert)}
+.xcard h3{margin:4px 0 6px}
+.xcard>p{font-size:15px}
+.tl{list-style:none;margin:10px 0 12px;padding:0}
+.tl li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--rule);font-size:15px}
+.tl time{font-weight:800;font-variant-numeric:tabular-nums}
+.tl .by{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.xcard dl{margin:0;display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:0 14px;font-size:14.5px}
+.xcard dt{font-weight:600;color:var(--mut);padding:7px 0;border-top:1px solid var(--rule)}
+.xcard dd{margin:0;padding:7px 0;border-top:1px solid var(--rule)}
+.alc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.alc div{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:14.5px}
+.alc b{display:block}
+.screens{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);gap:24px;align-items:start;margin-top:24px}
+.scr{background:#fff;color:#111;border:9px solid #16201b;border-radius:30px;padding:10px 14px 16px;font-size:14px;line-height:1.4;max-width:330px;margin:0 auto}
+.tab .scr{max-width:none;border-radius:20px}
+.sb{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;padding:2px 4px 10px;color:#333}
+.ah{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid #e3e6e4;padding-bottom:8px;margin-bottom:10px}
+.ah b{font-size:18px}
+.ah span{font-size:13px;color:#555;white-space:nowrap}
+.cd{background:#f1f4f2;border-radius:12px;padding:12px;margin-bottom:10px}
+.cd div{margin-top:2px}
+.big{font-size:20px;font-weight:800}
+.tg2{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;background:#e2e0d8;color:#222;font-weight:600;font-size:13px}
+.tg2.hot{background:#ffd6e0;color:#5a0b1f}
+.chk{list-style:none;padding:0;margin:0 0 12px}
+.chk li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid #eceeed}
+.chk li span:first-child{flex:1}
+.chk li .v{font-weight:600;white-space:nowrap}
+.chk li::after{content:'✓';color:#00875a;font-weight:800}
+.btn{background:#00875a;color:#fff;text-align:center;font-weight:800;padding:14px;border-radius:12px;font-size:16px}
+.btn2{color:#111;border:1.5px solid #111;text-align:center;font-weight:600;padding:12px;border-radius:12px;margin-top:8px}
+.hint{font-size:12.5px;color:#555;margin:8px 0 0;text-align:center}
+.dev figcaption{text-align:center}
+.er{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 12px;border-radius:10px;margin-bottom:8px;background:#fff1f4;border:1px solid #f1bfca}
+.er span{font-size:13px;color:#333}
+.er em{font-style:normal;font-weight:800;font-size:12.5px;grid-row:1/3;grid-column:2;align-self:center;color:#a10e26}
+.er.warn{background:#f5f4ef;border-color:#dcdad1}
+.er.warn em{color:#4d4b42}
+.scr table{font-size:13px;margin-top:6px}
+.scr td{border-color:#eceeed;color:#111;padding:7px 6px}
+.scr td:first-child{padding-left:0;font-weight:600}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fr span{padding:4px 10px;border-radius:999px;background:#f1f4f2;font-size:12.5px;font-weight:600}
+.pil{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:32px 48px;margin-top:16px}
+.pil ul{margin:0 0 12px;padding-left:20px}
+.pil li{margin-bottom:8px}
+.gt{display:grid;gap:7px}
+.gr{display:grid;grid-template-columns:minmax(0,15.5em) minmax(0,1fr);gap:12px;align-items:center;font-size:14.5px}
+.trk{position:relative;height:24px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--panel) 0 calc(100%/12 - 1px),var(--rule) calc(100%/12 - 1px) calc(100%/12))}
+.alt .trk{background:repeating-linear-gradient(90deg,var(--bg) 0 calc(100%/12 - 1px),var(--rule) calc(100%/12 - 1px) calc(100%/12))}
+.trk i{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--ink)}
+.trk i.lv2{background:var(--em)}
+.trk i.sh{background:transparent;border:2px dashed var(--ink)}
+.wk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:12.5px;color:var(--mut);text-align:center}
+.tgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 28px;margin-top:20px}
+.tgs div{border-top:2px solid var(--ink);padding-top:10px;font-size:15px}
+.tgs b{display:block;font-size:clamp(28px,3vw,36px);font-weight:800;line-height:1.1;white-space:nowrap}
+.ph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:20px}
+.ph>div{border-top:6px solid var(--ink);padding-top:12px}
+.ph>div:first-child{border-color:var(--em)}
+.ph .k{font-size:13px;font-weight:600;color:var(--mut)}
+.ph b{display:block;font-size:18px;line-height:1.2;margin:2px 0 6px}
+.ph ul{padding-left:18px;margin:6px 0 10px;font-size:14.5px}
+.ph li{margin-bottom:5px}
+.ph .ex{font-size:14px;border-top:1px solid var(--rule);padding-top:8px;margin:0}
+.recs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px;margin-top:20px}
+.recs>div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;border-top:1px solid var(--rule);padding-top:12px}
+.rn{width:30px;height:30px;border-radius:50%;background:var(--alert);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:14px}
+.rn.k{background:var(--ink)}
+.recs b{display:block;font-size:16.5px;line-height:1.3}
+.recs p{font-size:14.5px;margin:4px 0}
+.recs .who{font-size:13px;color:var(--mut);font-weight:600;margin:0}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin:12px 0 0}
+.qa div{border-top:1px solid var(--rule);padding:10px 0}
+.qa dt{font-weight:800}
+.qa dd{margin:2px 0 0;font-size:15px}
+.svr{display:grid;grid-template-columns:minmax(0,14em) 2.2em minmax(0,1fr) minmax(0,1.45fr);gap:4px 14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.svr.hd{font-size:13px;font-weight:600;color:var(--mut);border-bottom:2px solid var(--ink)}
+.svr .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+.tr{height:14px;background:var(--panel);border-radius:3px;overflow:hidden}
+.alt .tr{background:var(--bg)}
+.tr i{display:block;height:100%;background:var(--em)}
+.wl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:20px}
+.wl div{border-top:2px solid var(--ink);padding-top:8px;font-size:15px}
+.wl b{display:block}
+footer{border-top:1px solid var(--rule)}
+footer p{font-size:14px}
+@media(min-width:900px){.links{position:sticky;top:0;z-index:5}}
+@media(max-width:1100px){.wf{grid-template-columns:minmax(0,1fr);gap:0}.wf::before{top:0;bottom:0;left:13px;right:auto;width:10px;height:auto}.wf li{padding:0 0 18px 56px}.wf li::before{top:0;left:0}.screens{grid-template-columns:repeat(2,minmax(0,1fr))}.tab{grid-column:1/-1}.r5{grid-template-columns:repeat(3,minmax(0,1fr))}.ph{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){.hos,.two,.contract,.pil,.xc,.recs,.qa{grid-template-columns:minmax(0,1fr)}.wl,.dl,.var4{grid-template-columns:repeat(2,minmax(0,1fr))}.three,.codes{grid-template-columns:minmax(0,1fr)}.tgs,.alc{grid-template-columns:repeat(2,minmax(0,1fr))}.r5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.top{grid-template-columns:minmax(0,1fr)}.contract ul{columns:1}.svr{grid-template-columns:minmax(0,1fr) 2.2em}.svr .tr,.svr .cv{grid-column:1/-1}.svr.hd .h3,.svr.hd .h4{display:none}}
+@media(max-width:600px){.wl,.tgs,.screens,.dl,.var4,.r5,.ph,.alc{grid-template-columns:minmax(0,1fr)}.ho dl,.xcard dl{grid-template-columns:minmax(0,1fr)}.ho dd,.xcard dd{border-top:0;padding-top:0}.lv div{grid-template-columns:minmax(0,1fr);gap:2px}.gr{grid-template-columns:minmax(0,1fr);gap:4px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;color:var(--mut);font-weight:600}.stack td:empty{display:none}tr.wrow td:first-child{padding-left:7.5em}}
+@media(prefers-reduced-motion:reduce){.ho,.st .ring{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top wrap">
+  <h1>Plug and produce for the whole site, from warehouse shelf to QC result</h1>
+  <div>
+    <p class="lede">We take Laboratory Automation Plug &amp; Play (LAPP) beyond the lab. The warehouse, manufacturing and the QC lab keep their own systems. Each system connects once to a shared event backbone and they share one data model, so there is no new monolith and no web of point-to-point links. Any robot, or a person, can carry the same transport order. Every handover between teams is signed by both sides.</p>
+    <p class="mut small">Our team's concept for the 2026 ISPE Emerging Leader Hackathon challenge, “From LAPP to end-to-end pharma operations”. We are the warehouse team, so the warehouse is worked out in depth and connected end to end to manufacturing and the QC lab. IDs, times and targets on this page are examples to discuss.</p>
+  </div>
+</header>
+
+<section aria-label="Site route map">
+  <div class="route" id="route"><svg id="rs" role="group" aria-label="Site route: materials travel from the warehouse through an automated airlock to the production line or machine. Samples travel from the line to an at-line or QC lab, and results return as data. Every checkpoint publishes a custody event to one shared event backbone."></svg></div>
+  <div class="band wrap" style="padding-block:0 18px">
+    <p class="cap">Circles are handover checkpoints; select one to open its handover. Thick road: a carrier moves the item. Dotted: work inside an area. Dashed arrows: data, not physical moves.</p>
+  </div>
+</section>
+
+<nav class="links" aria-label="Sections">
+  <a href="#brief">Brief</a><a href="#scenario">Flow</a><a href="#warehouse">Warehouse</a><a href="#handovers">Handovers</a><a href="#system">System</a><a href="#data">Data</a><a href="#robots">Robots</a><a href="#exceptions">Exceptions</a><a href="#gxp">GxP</a><a href="#pilot">Pilot</a><a href="#roadmap">Roadmap</a><a href="#people">People</a><a href="#standards">Standards</a><a href="#value">Value</a><a href="#evidence">Evidence</a>
+</nav>
+
+<section class="band alt" id="brief"><div class="wrap">
+  <h2>Five rules carry the whole design</h2>
+  <p>The brief asks how to connect three areas without building one large platform and without custom point-to-point links. These rules are our answer, and every section below follows from them.</p>
+  <div class="r5">
+    <div><span class="n">1</span><b>Each area keeps its system of record</b><p>WMS, MES and LIMS stay in charge of their own data and signatures. Nothing new takes their place.</p></div>
+    <div><span class="n">2</span><b>Connect once, through a shared backbone</b><p>Each system gets one adapter to a shared event backbone, using one data model. Links inside an area stay on the standards they already use.</p></div>
+    <div><span class="n">3</span><b>Move work as task-level transport orders</b><p>“Move tote T from A to B by 14:00.” Any qualified carrier can do it: a robot of any vendor, an AGV or a person.</p></div>
+    <div><span class="n">4</span><b>Sign where custody changes teams</b><p>The sender releases, the receiver accepts, and both e-sign. Steps in between, such as doors and airlocks, are recorded automatically.</p></div>
+    <div><span class="n">5</span><b>Plan every failure; people decide quality</b><p>Each exception has a first owner and an escalation path. Disposition, accept or reject, and deviations stay with trained people.</p></div>
+  </div>
+  <h3 class="sp">The brief's seven deliverables, as a 10-minute talk</h3>
+  <div class="dl">
+    <a href="#brief"><span class="k">Opening, 1 min</span><b>Problem and five rules</b><p>Three areas, three separate ecosystems; one way to connect them.</p></a>
+    <a href="#system"><span class="k">Deliverable 1, 1.5 min</span><b>System diagram</b><p>Three levels, one backbone, three small new parts. Red numbers mark missing standards.</p></a>
+    <a href="#scenario"><span class="k">Deliverable 2, 2 min</span><b>End-to-end workflow</b><p>The brief's eight steps, from production order to released result, with the warehouse in depth.</p></a>
+    <a href="#exceptions"><span class="k">Deliverable 3, 1.5 min</span><b>Two exceptions</b><p>A lot goes on hold while in transit. A robot fails while carrying a time-critical sample.</p></a>
+    <a href="#pilot"><span class="k">Deliverable 4, 1 min</span><b>First pilot</b><p>Twelve weeks on one line with robots already on site. Samples are carried by people using the same app.</p></a>
+    <a href="#roadmap"><span class="k">Deliverable 5, 1 min</span><b>Roadmap</b><p>Pilot, whole site, second site with a reuse kit, then industry.</p></a>
+    <a href="#people"><span class="k">Deliverable 6, 1 min</span><b>People and change</b><p>One owner for the whole flow, a new flow controller role, and training proven by doing.</p></a>
+    <a href="#standards"><span class="k">Deliverable 7, 1 min</span><b>Recommendations</b><p>Eight asks to suppliers and industry groups, starting with five missing connections.</p></a>
+  </div>
+</div></section>
+
+<section class="band" id="scenario"><div class="wrap">
+  <h2>End to end: the brief's eight steps, from production order to released result</h2>
+  <p>One example batch, 24-117 on Line 2. Each row says what happens, what starts it, and what gets signed. The steps in green are where custody changes teams.</p>
+  <h3 style="margin-top:20px">What starts the process</h3>
+  <p class="small">The first trigger is the ERP process order. After that, each step is started by the one before it, so nobody re-keys a request.</p>
+  <div class="chain" aria-label="Trigger chain">
+    <span class="pill">ERP process order</span><span class="arw">→</span><span class="pill">MES material request</span><span class="arw">→</span><span class="pill">WMS pick and kit</span><span class="arw">→</span><span class="pill">Transport order</span><span class="arw">→</span><span class="pill">eBR sampling step</span><span class="arw">→</span><span class="pill">LIMS test</span><span class="arw">→</span><span class="pill">QA disposition</span><span class="arw">→</span><span class="pill">Lot status in WMS</span>
+  </div>
+  <div class="scroll" style="margin-top:16px"><table class="stack">
+    <thead><tr><th>Step in the brief</th><th>What happens</th><th>Started by</th><th>Signed and recorded</th></tr></thead>
+    <tbody>
+      <tr class="wrow"><td><b>1 Manufacturing needs items</b></td><td>ERP releases the process order. MES schedules it and sends WMS a material request for each staging step, with a needed-by time. Spare parts come the same way from a maintenance order.</td><td>ERP process order, MES schedule</td><td>Material request in MES</td></tr>
+      <tr class="wrow sgr"><td><b>2 Warehouse prepares, asks a robot</b></td><td>WMS directs picks of released lots, first-expiry-first-out (FEFO). The kit goes into a sealed tote and is staged, and WMS raises a transport order. The operator scans everything and signs the release.</td><td>MES material request</td><td>1a: release signed in WMS; “departing” event</td></tr>
+      <tr><td><b>3 Robot travels through doors, lifts, airlock</b></td><td>Fleet management assigns a robot qualified for every zone on the route, by priority. Building adapters open doors, call lifts and run the airlock cycle.</td><td>Transport order</td><td>1b: airlock cycle recorded automatically</td></tr>
+      <tr class="sgr"><td><b>4 Delivers to the line, or loads a machine</b></td><td>The line operator scans the seal and lots, checks out-of-storage time and accepts. When a robot loads a machine, the machine's scanner and MES check identity, and the operator signs the eBR step.</td><td>Robot arrival</td><td>1c: accept signed in MES; “accepting” event</td></tr>
+      <tr class="sgr"><td><b>5 Sample taken</b></td><td>The eBR sampling step logs the sample in LIMS, prints its label and raises a transport order. Destination and priority come from the LIMS test plan. In-line PAT sends results directly, with nothing to carry.</td><td>eBR sampling step</td><td>2a: release signed in MES</td></tr>
+      <tr><td><b>6 Robot takes sample to the lab</b></td><td>A sample robot with a locked, temperature-logged box goes to the at-line lab or central QC. Hold-time-limited samples travel as P1.</td><td>Transport order</td><td>Arrival event with the trip's temperature data</td></tr>
+      <tr class="sgr"><td><b>7 Lab plans and tests</b></td><td>QC accepts the sample in LIMS and the lab clock starts. LIMS schedules the tests, and the lab orchestrator runs preparation and instruments over SiLA 2 and LADS.</td><td>Sample accepted</td><td>2b: accept signed in LIMS; raw data as AnIML or Allotrope</td></tr>
+      <tr class="sgr"><td><b>8 Results and status shared</b></td><td>A reviewer approves in LIMS. The result goes to MES, eBR and QA. QA's disposition changes the lot status in ERP and WMS, and anyone with access can see the whole chain in the batch timeline.</td><td>Result approved</td><td>3: approval signed in LIMS; status event</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="sp">Variants the brief asks about</h3>
+  <div class="var4">
+    <div><b>A robot loads a filling or packaging line</b>The robot docks at the line's infeed, outside the isolator or RABS. Material enters Grade A only through the line's own validated transfer. Robot and line agree “ready to receive” and “load complete” over OPC UA and PackML states. No standard exists for this yet (gap 3).</div>
+    <div><b>At-line, on-line, in-line or central lab</b>The LIMS test plan picks the destination. The at-line lab gets short P1 trips and the central lab gets regular runs. In-line PAT moves no sample: the analyzer sends results over OPC UA to MES and LIMS.</div>
+    <div><b>Incoming-material samples</b>Samples from the warehouse sampling booth go to QC on the same sample contract (handover 2). Warehouse-to-lab moves need no new design.</div>
+    <div><b>Spare parts and consumables</b>A maintenance order raises a WMS delivery to the machine. It uses the same transport order, and is P1 if the line is down.</div>
+  </div>
+</div></section>
+
+<section class="band alt" id="warehouse"><div class="wrap">
+  <h2>In the warehouse, a robot only ever carries released, scan-checked stock</h2>
+  <p>This is our team's area. Moves inside the warehouse stay ordinary WMS tasks. In SAP EWM, for example, these are warehouse tasks against a production material request, staged to the production supply area. Signatures are needed only where custody leaves the warehouse (dispatch, 1a) or comes back to it (returns, R). The green steps are those two signed handovers.</p>
+  <ol class="wf">
+    <li data-n="W1"><b>Receive</b><div class="who">ERP and WMS, dock team</div><p>Goods receipt against the purchase order. GS1 labels printed. Every lot starts in quarantine.</p><div class="bot">Robot: pallet from dock to quarantine store.</div></li>
+    <li data-n="W2"><b>QA release</b><div class="who">LIMS result, QA, ERP, WMS</div><p>The incoming sample goes from the sampling booth to QC on the sample contract. QA disposition sets the lot status in ERP and WMS.</p><div class="bot">Handover 3 loops back here.</div></li>
+    <li data-n="W3"><b>Put away</b><div class="who">WMS</div><p>Slots by temperature zone and expiry, so FEFO picking is possible.</p><div class="bot">Robot or forklift. No signature: inside the area.</div></li>
+    <li data-n="W4"><b>Pick and kit</b><div class="who">MES request, WMS, operator</div><p>Kit per process order, on the MES material request. WMS directs FEFO lots; each lot label is scanned against the pick list.</p><div class="bot">Person picks; robot brings empty totes.</div></li>
+    <li data-n="W5"><b>Stage</b><div class="who">WMS, operator</div><p>Sealed tote in a staging lane, sequenced by needed-by time. WMS checks the kit is complete.</p><div class="bot">Late but complete kits are flagged for priority.</div></li>
+    <li data-n="1a" class="sg"><b>Dispatch</b><div class="who">Operator, WMS</div><p>Operator scans tote, seal and lots, then signs in WMS. Lot status is checked again here, because a lot can go on hold after picking.</p><div class="bot">WMS raises the transport order; the robot leaves on signature.</div></li>
+    <li data-n="R" class="sg"><b>Returns</b><div class="who">Operator, WMS</div><p>Partial containers and unused material come back sealed. Each is checked, then goes back to stock or into quarantine.</p><div class="bot">Signed accept at the returns bench.</div></li>
+  </ol>
+  <div class="two">
+    <div>
+      <h3>Rules the robot relies on</h3>
+      <ul class="rules">
+        <li>Only QA-released lots can be picked or dispatched. Status is checked at pick, at dispatch and again at use on the line.</li>
+        <li>A lot put on hold reaches every open transport order within seconds, and the tote is diverted to quarantine (exception A).</li>
+        <li>FEFO is enforced at pick. A different lot blocks the pick unless the warehouse lead overrides it with a reason.</li>
+        <li>Temperature-controlled materials ride in insulated totes with a logger. The out-of-storage limit is checked at 1c.</li>
+        <li>Warehouse robots stop at the airlock. Only robots qualified for the clean side go further.</li>
+        <li>Forklift aisles, robot routes and holding points are mapped into ISO 3691-4 operating zones, with right of way for people.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>How the warehouse is measured</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Measure</th><th>Definition</th></tr></thead>
+        <tbody>
+          <tr><td><b>On-time line supply</b></td><td>Share of material orders accepted at 1c before their needed-by time</td></tr>
+          <tr><td><b>Pick accuracy</b></td><td>Lines picked with every lot scan-verified, first time</td></tr>
+          <tr><td><b>Dock-to-line time</b></td><td>Median time from 1a release to 1c accept</td></tr>
+          <tr><td><b>Return turnaround</b></td><td>Time from return release to stock or quarantine decision</td></tr>
+          <tr><td><b>Exceptions</b></td><td>Per 100 transport orders, and median time to resolve</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="handovers"><div class="wrap">
+  <h2>Four handovers, each released by the sender and accepted by the receiver</h2>
+  <p>Each team owns its area. The handovers are the contracts between teams, written at task level, so no team needs to know another team's robots or software. Each signature is stored in the system that owns that step. The custody event that announces it is shared on the backbone.</p>
+  <div class="hos">
+    <article class="ho" id="h1" style="--a:var(--wh);--b:var(--mfg)">
+      <header><span class="hn">1</span><div><h3>Materials</h3><p>Warehouse to manufacturing</p></div></header>
+      <dl>
+        <dt>Checkpoints</dt><dd>1a release at the dispatch dock; 1b automated airlock, recorded without a signature; 1c accept at line-side or at the machine infeed</dd>
+        <dt>Requested by</dt><dd>MES, when the process order's staging step is due. WMS turns the request into picks and raises the transport order.</dd>
+        <dt>Priority set by</dt><dd>The MES needed-by time. The manufacturing shift lead can raise it to P1 for line-stop risk, with a reason.</dd>
+        <dt>Released by</dt><dd>Warehouse operator: scans tote, seal and every lot. WMS blocks unreleased, expired or wrong lots. E-signature in WMS.</dd>
+        <dt>Carried by</dt><dd>A warehouse robot to the airlock. Beyond it, the same robot only if it is qualified for the clean side; otherwise a clean-side robot or an operator.</dd>
+        <dt>Accepted by</dt><dd>Line operator in MES: scans seal and lots, checks quantity and out-of-storage time, e-signs. For machine loading, the machine scanner and MES check identity.</dd>
+        <dt>Proof in the record</dt><dd>Lot, tote and seal IDs; both signatures; airlock cycle; time at each checkpoint; carrier IDs</dd>
+        <dt>Who is updated</dt><dd>WMS (stock is now line-side), MES and eBR (material staged), and the warehouse lead if it is rejected</dd>
+        <dt>Agreed between</dt><dd>Warehouse and manufacturing teams</dd>
+      </dl>
+    </article>
+    <article class="ho" id="h2" style="--a:var(--mfg);--b:var(--qc)">
+      <header><span class="hn">2</span><div><h3>Sample</h3><p>Manufacturing or warehouse to QC lab</p></div></header>
+      <dl>
+        <dt>Checkpoints</dt><dd>2a release at the sample point; 2b accept at the at-line lab or at QC sample receipt</dd>
+        <dt>Requested by</dt><dd>MES at the eBR sampling step: it logs the sample in LIMS, prints the label and raises the transport order. LIMS sets the destination from the test plan.</dd>
+        <dt>Priority set by</dt><dd>LIMS, from the test plan: release-critical or hold-time-limited samples are P1, routine ones P2. The QC lab lead can re-prioritise.</dd>
+        <dt>Released by</dt><dd>Line operator: puts the sealed container in the locked, temperature-logged box, scans sample and seal, and e-signs in MES.</dd>
+        <dt>Carried by</dt><dd>A sample robot, or a person with the same app if no robot can make the hold time (exception B)</dd>
+        <dt>Accepted by</dt><dd>QC sample coordinator in LIMS: checks the seal, temperature for the whole trip and time since sampling, then accepts (the lab clock starts) or rejects with a reason.</dd>
+        <dt>Proof in the record</dt><dd>Sample, batch and seal IDs; time sampled; transit temperature and duration; both signatures; carrier</dd>
+        <dt>Who is updated</dt><dd>LIMS (received, queued), MES and eBR (sample in the lab), and QA only on rejection or excursion</dd>
+        <dt>Agreed between</dt><dd>Manufacturing and QC lab teams; warehouse and QC for incoming samples</dd>
+      </dl>
+    </article>
+    <article class="ho" id="h3" style="--a:var(--qc);--b:var(--wh)">
+      <header><span class="hn">3</span><div><h3>Result</h3><p>QC lab to manufacturing, QA and warehouse</p></div></header>
+      <dl>
+        <dt>Checkpoints</dt><dd>3 approve the result in LIMS; received in eBR; QA disposition sets the lot status in ERP and WMS</dd>
+        <dt>Requested by</dt><dd>LIMS, when testing is complete. Inside the lab, the orchestrator runs preparation and instruments over SiLA 2 and LADS, and data comes back as AnIML or Allotrope.</dd>
+        <dt>Priority set by</dt><dd>Inherits the sample's class</dd>
+        <dt>Released by</dt><dd>QC reviewer: second-person review and e-signature in LIMS</dd>
+        <dt>Accepted by</dt><dd>MES and eBR record the result against the batch step; QA reviews it for disposition.</dd>
+        <dt>Proof in the record</dt><dd>Result, specification check, approver, and a link to the sample's custody events from handover 2</dd>
+        <dt>Who is updated</dt><dd>Manufacturing (next step or batch release), QA, and WMS: the lot status changes, and handover 1 checks it next time.</dd>
+        <dt>Agreed between</dt><dd>QC lab, manufacturing and QA, with the warehouse for lot status</dd>
+      </dl>
+    </article>
+    <article class="ho" id="hR" style="--a:var(--mfg);--b:var(--wh)">
+      <header><span class="hn">R</span><div><h3>Returns</h3><p>Manufacturing back to warehouse</p></div></header>
+      <dl>
+        <dt>Checkpoints</dt><dd>Ra release at the line-side return point; Rb accept at the warehouse returns bench</dd>
+        <dt>Requested by</dt><dd>MES at order close-out (partial containers, unused material), or the line operator for empty totes. WMS raises the transport order.</dd>
+        <dt>Priority set by</dt><dd>P4 by default. Raised to P3 when line-side space runs short.</dd>
+        <dt>Released by</dt><dd>Line operator: scans containers, records the remaining quantity, seals, and e-signs in MES for anything going back to stock.</dd>
+        <dt>Carried by</dt><dd>Any qualified robot, usually on its way back from a delivery</dd>
+        <dt>Accepted by</dt><dd>Warehouse operator in WMS: checks seal, label, quantity and container condition, then puts the item back in stock, or in quarantine if anything is in doubt.</dd>
+        <dt>Proof in the record</dt><dd>Container and lot IDs, returned quantity, seal, both signatures, and the stock or quarantine decision</dd>
+        <dt>Who is updated</dt><dd>WMS (stock and status), MES and eBR (material balance for the batch)</dd>
+        <dt>Agreed between</dt><dd>Manufacturing and warehouse teams</dd>
+      </dl>
+    </article>
+  </div>
+  <div class="contract">
+    <h3>What each pair of teams signs before go-live</h3>
+    <ul>
+      <li>The handover point and its holding point</li>
+      <li>The item, its GS1 labels and its seal</li>
+      <li>The time window and priority rule</li>
+      <li>How it is confirmed: scan and e-signature on both sides</li>
+      <li>Conditions: temperature, hold time, out-of-storage time</li>
+      <li>Which carriers are allowed: robot types, or a person</li>
+      <li>The custody event: its fields and IDs</li>
+      <li>What counts as a reject, and where rejects go</li>
+      <li>Who to call, and the downtime fallback</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band alt" id="system"><div class="wrap">
+  <h2>Three small new parts and one adapter per system; everything else the site already runs</h2>
+  <p>The diagram follows ISA-95 levels. Anything that crosses areas goes over the shared event backbone. Links inside one area keep the standard they already use. The red numbers mark connections where no standard exists yet, and they match the recommendations further down.</p>
+  <figure class="arch">
+    <svg viewBox="0 0 1000 490" role="img" aria-label="System diagram. Top row: ERP, QMS and the people apps (custody app, flow board, batch timeline, dashboards), each connected to a shared event backbone. Middle row: WMS, MES and eBR, LIMS with lab orchestrator, fleet management, a thin site orchestrator and the custody record, each connected to the backbone through one adapter. Bottom row: labels and loggers under WMS, line equipment and PAT under MES over OPC UA, PackML and MTP, lab instruments under LIMS over SiLA 2 and LADS, robot fleets under fleet management over VDA 5050, and building doors, lifts and airlocks over OPC UA. Red markers show five missing standards: the transport order interface to fleet management, the building device model, robot to machine handover, robot to instrument handover, and a GxP custody event profile.">
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahp2"/></marker></defs>
+      <rect class="bandL" x="0" y="0" width="1000" height="104" rx="6"/>
+      <rect class="bandL" x="0" y="174" width="1000" height="134" rx="6"/>
+      <rect class="bandL" x="0" y="316" width="1000" height="170" rx="6"/>
+      <text class="al" x="14" y="22">Level 4: enterprise</text>
+      <text class="al" x="340" y="22">People: one app, one board, one timeline</text>
+      <text class="al" x="14" y="194">Level 3: operations</text>
+      <text class="al" x="14" y="336">Levels 0 to 2</text>
+
+      <g class="bx"><rect x="14" y="32" width="150" height="54" rx="8"/><text class="bt" x="89" y="54" text-anchor="middle">ERP</text><text class="bs" x="89" y="73" text-anchor="middle">orders, lot status</text></g>
+      <g class="bx"><rect x="177" y="32" width="150" height="54" rx="8"/><text class="bt" x="252" y="54" text-anchor="middle">QMS</text><text class="bs" x="252" y="73" text-anchor="middle">deviations, CAPA</text></g>
+      <g class="bx new"><rect x="340" y="32" width="150" height="54" rx="8"/><text class="bt" x="415" y="54" text-anchor="middle">Custody app</text><text class="bs" x="415" y="73" text-anchor="middle">release, accept, reject</text></g>
+      <g class="bx new"><rect x="503" y="32" width="150" height="54" rx="8"/><text class="bt" x="578" y="54" text-anchor="middle">Flow board</text><text class="bs" x="578" y="73" text-anchor="middle">all tasks, exceptions</text></g>
+      <g class="bx new"><rect x="666" y="32" width="150" height="54" rx="8"/><text class="bt" x="741" y="54" text-anchor="middle">Batch timeline</text><text class="bs" x="741" y="73" text-anchor="middle">QA review by exception</text></g>
+      <g class="bx"><rect x="829" y="32" width="150" height="54" rx="8"/><text class="bt" x="904" y="54" text-anchor="middle">Dashboards</text><text class="bs" x="904" y="73" text-anchor="middle">lead times, KPIs</text></g>
+      <path class="ar" d="M154 90V118M317 90V118M480 90V118M643 90V118M806 90V118M969 90V118" marker-end="url(#ah2)" marker-start="url(#ah2)"/>
+
+      <rect class="bus" x="14" y="122" width="972" height="44" rx="8"/>
+      <text class="bust" x="490" y="149" text-anchor="middle"><tspan class="b">Shared event backbone</tspan><tspan dx="10">custody, status and transport events, topics by ISA-95 level, one adapter per system</tspan></text>
+      <circle class="gb" cx="962" cy="144" r="10"/><text class="gbt" x="962" y="148" text-anchor="middle">5</text>
+
+      <path class="ar" d="M154 170V210M317 170V210M480 170V210M643 170V210M806 170V210M969 170V210" marker-end="url(#ah2)" marker-start="url(#ah2)"/>
+      <circle class="gb" cx="643" cy="190" r="10"/><text class="gbt" x="643" y="194" text-anchor="middle">1</text>
+      <g class="bx"><rect x="14" y="214" width="150" height="72" rx="8"/><text class="bt" x="89" y="238" text-anchor="middle">WMS</text><text class="bs" x="89" y="258" text-anchor="middle">stock, picks, staging</text><text class="bs" x="89" y="274" text-anchor="middle">e.g. SAP EWM</text></g>
+      <g class="bx"><rect x="177" y="214" width="150" height="72" rx="8"/><text class="bt" x="252" y="238" text-anchor="middle">MES / eBR</text><text class="bs" x="252" y="258" text-anchor="middle">orders, recipes, eBR</text><text class="bs" x="252" y="274" text-anchor="middle">equipment status</text></g>
+      <g class="bx"><rect x="340" y="214" width="150" height="72" rx="8"/><text class="bt" x="415" y="238" text-anchor="middle">LIMS</text><text class="bs" x="415" y="258" text-anchor="middle">samples, tests, results</text><text class="bs" x="415" y="274" text-anchor="middle">plus lab orchestrator</text></g>
+      <g class="bx"><rect x="503" y="214" width="150" height="72" rx="8"/><text class="bt" x="578" y="238" text-anchor="middle">Fleet management</text><text class="bs" x="578" y="258" text-anchor="middle">one queue, priorities</text><text class="bs" x="578" y="274" text-anchor="middle">over vendor fleets</text></g>
+      <g class="bx new"><rect x="666" y="214" width="150" height="72" rx="8"/><text class="bt" x="741" y="238" text-anchor="middle">Site orchestrator</text><text class="bs" x="741" y="258" text-anchor="middle">timers, lot holds,</text><text class="bs" x="741" y="274" text-anchor="middle">exception routing</text></g>
+      <g class="bx new"><rect x="829" y="214" width="150" height="72" rx="8"/><text class="bt" x="904" y="238" text-anchor="middle">Custody record</text><text class="bs" x="904" y="258" text-anchor="middle">append-only events</text><text class="bs" x="904" y="274" text-anchor="middle">EPCIS 2.0, archived</text></g>
+
+      <path class="ar" d="M154 290V348M317 290V348M480 290V348M643 290V348" marker-end="url(#ah2)" marker-start="url(#ah2)"/>
+      <text class="alab" x="160" y="324">GS1 labels</text>
+      <text class="alab" x="323" y="324">OPC UA, PackML, MTP</text>
+      <text class="alab" x="486" y="324">SiLA 2, LADS</text>
+      <text class="alab" x="637" y="324" text-anchor="end">VDA 5050</text>
+      <path class="ar" d="M657 262H660V326H741V348" marker-end="url(#ah2)"/>
+      <circle class="gb" cx="700" cy="326" r="10"/><text class="gbt" x="700" y="330" text-anchor="middle">2</text>
+      <text class="alab" x="748" y="342">OPC UA, I/O</text>
+
+      <g class="bx"><rect x="14" y="352" width="150" height="64" rx="8"/><text class="bt" x="89" y="376" text-anchor="middle">Labels, seals</text><text class="bs" x="89" y="396" text-anchor="middle">scanners, loggers</text></g>
+      <g class="bx"><rect x="177" y="352" width="150" height="64" rx="8"/><text class="bt" x="252" y="376" text-anchor="middle">Line equipment</text><text class="bs" x="252" y="396" text-anchor="middle">filling, packaging, PAT</text></g>
+      <g class="bx"><rect x="340" y="352" width="150" height="64" rx="8"/><text class="bt" x="415" y="376" text-anchor="middle">Lab instruments</text><text class="bs" x="415" y="396" text-anchor="middle">prep, HPLC, mobile arm</text></g>
+      <g class="bx"><rect x="503" y="352" width="150" height="64" rx="8"/><text class="bt" x="578" y="376" text-anchor="middle">Robot fleets</text><text class="bs" x="578" y="396" text-anchor="middle">AMR, AGV, any vendor</text></g>
+      <g class="bx"><rect x="666" y="352" width="150" height="64" rx="8"/><text class="bt" x="741" y="376" text-anchor="middle">Building</text><text class="bs" x="741" y="396" text-anchor="middle">doors, lifts, airlocks</text></g>
+      <g class="bx leg"><rect x="829" y="352" width="150" height="64" rx="8"/><text class="bt" x="904" y="376" text-anchor="middle">Older systems</text><text class="bs" x="904" y="396" text-anchor="middle">join through an adapter</text></g>
+
+      <path class="gapl" d="M578 418V442H252V418M415 442V418"/>
+      <circle class="gb" cx="333" cy="442" r="10"/><text class="gbt" x="333" y="446" text-anchor="middle">3</text>
+      <circle class="gb" cx="497" cy="442" r="10"/><text class="gbt" x="497" y="446" text-anchor="middle">4</text>
+      <text class="gtx" x="415" y="472" text-anchor="middle">Missing: a standard handover from robot to machine, and from robot to instrument</text>
+    </svg>
+    <figcaption>Green outline: new and small. Dashed outline: older systems that join through a translation adapter. Red numbers: connections still missing a standard (see recommendations 1 to 5). The ERP interfaces already validated, such as S/4HANA to EWM, stay as they are.</figcaption>
+  </figure>
+
+  <h3 class="sp">What each system is responsible for</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>System</th><th>Responsible for</th><th>Owned by</th><th>Change needed</th></tr></thead>
+    <tbody>
+      <tr><td><b>ERP</b>, e.g. SAP S/4HANA</td><td>Production plan and process orders, material and batch master data, purchasing, lot status after the QA decision</td><td>Supply chain; QA for status</td><td>None: existing interfaces</td></tr>
+      <tr class="wrow"><td><b>WMS</b>, e.g. SAP EWM</td><td>Stock, locations, picking, staging, lot status checks, signatures at 1a and at returns</td><td>Warehouse</td><td>Configuration, plus one adapter for transport orders and events</td></tr>
+      <tr><td><b>MES and eBR</b></td><td>Running process orders, recipes, equipment status, material requests, line-side acceptance, sampling step, electronic batch record</td><td>Manufacturing</td><td>Configuration, plus one adapter</td></tr>
+      <tr><td><b>LIMS and lab orchestration</b></td><td>Sample login, test plans, scheduling, receipt, results, review. The orchestrator runs the instruments.</td><td>QC</td><td>One adapter; orchestrator on SiLA 2 and LADS</td></tr>
+      <tr><td><b>QMS</b></td><td>Deviations, CAPA, change control</td><td>QA</td><td>An API that opens a deviation from an exception</td></tr>
+      <tr class="wrow"><td><b>Fleet management</b></td><td>One queue for all transport orders. It picks robots by zone and priority, and handles traffic, doors, lifts and charging.</td><td>Engineering</td><td>A VDA 5050 master control, or the existing fleet manager plus an adapter</td></tr>
+      <tr><td><b>Local equipment control</b></td><td>Safe control of robots, lines, instruments, doors, lifts and airlocks. Interlocks stay here.</td><td>Engineering, facilities, QC</td><td>OPC UA adapters where missing</td></tr>
+      <tr class="wrow"><td><b>Event backbone</b> <span class="tag g">new</span></td><td>Carries custody, status and transport events between areas, on topics by ISA-95 level (site, area, line)</td><td>IT/OT</td><td>An on-prem broker</td></tr>
+      <tr class="wrow"><td><b>Custody record and batch timeline</b> <span class="tag g">new</span></td><td>Archives every custody event, append-only, and shows the whole chain for a batch</td><td>IT/OT runs it; QA owns its content</td><td>New, validated</td></tr>
+      <tr><td><b>Site orchestrator</b> <span class="tag g">new</span></td><td>Watches the contracts: acceptance timers, lot-hold diversion, exception routing. It holds no master data and signs nothing.</td><td>IT/OT; the flow board sets its rules</td><td>New, rule-based</td></tr>
+      <tr class="wrow"><td><b>Custody app</b> <span class="tag g">new</span></td><td>One three-tap screen to release, accept or reject anywhere. It writes the signature into the system that owns the step.</td><td>IT/OT</td><td>New, validated</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="two">
+    <div>
+      <h3>Direct, or through the backbone?</h3>
+      <p><b>Direct, inside one area,</b> where a standard already works: MES to line equipment over OPC UA, PackML and MTP; the lab orchestrator to instruments over SiLA 2 and LADS; fleet management to robots over VDA 5050 and to doors, lifts and airlocks over OPC UA.</p>
+      <p><b>Through the backbone,</b> for anything that crosses areas or that more than two systems need: transport orders and their status, custody events, lot status changes, sample login and results, and exceptions for the flow board and QMS.</p>
+      <p class="small mut">Ten systems linked pair by pair need up to 45 interfaces. Through the backbone they need ten adapters, and an eleventh system is one more adapter.</p>
+    </div>
+    <div>
+      <h3>Old and new systems together</h3>
+      <ul class="rules">
+        <li>Older fleets and devices join through a translation adapter, as in the ISPE Plug &amp; Produce principles. The existing warehouse robots keep their own fleet manager.</li>
+        <li>Doors without a network interface get an I/O module behind an OPC UA gateway.</li>
+        <li>For a system that can't send events, its adapter checks it regularly and publishes the changes.</li>
+        <li>When a system is replaced, only its adapter changes. The contracts and the data model stay.</li>
+        <li>Used as they are: ERP, WMS, MES, LIMS and QMS as systems of record, the existing fleet manager, the building control system, and instruments that already speak SiLA 2 or LADS.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="lv" aria-label="Where each part works in the seven-level lab workflow hierarchy">
+    <h3>Where each part works in the seven-level workflow hierarchy</h3>
+    <div><b>7–6 Service, procedure</b><span>ERP, MES and LIMS: the batch, the test plan, the chromatography run</span></div>
+    <div class="hit"><b>5 Task</b><span>The transport order. Handover contracts, fleet management and the site orchestrator all work at this level.</span></div>
+    <div><b>4 Subtask</b><span>Vendor fleet managers and the lab orchestrator: dock, pick, place, labware transfer</span></div>
+    <div><b>3–1 Motion, actuators</b><span>Each vendor's own controllers. Nobody outside the fleet touches these.</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+  <h2>One data model: every item has one ID, and every fact has one trusted source</h2>
+  <div class="two" style="margin-top:16px">
+    <div>
+      <h3>Identity: the same ID everywhere</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Object</th><th>ID</th><th>Carried on</th></tr></thead>
+        <tbody>
+          <tr><td><b>Material lot</b></td><td>GTIN plus lot number (GS1)</td><td>GS1 DataMatrix label</td></tr>
+          <tr><td><b>Tote, pallet, sample box</b></td><td>GRAI for returnable totes, SSCC for pallets</td><td>Label, optional RFID</td></tr>
+          <tr><td><b>Seal</b></td><td>Seal number</td><td>Tamper-evident seal</td></tr>
+          <tr><td><b>Sample</b></td><td>LIMS sample ID, linked to batch and step</td><td>Label printed at sampling</td></tr>
+          <tr><td><b>Location</b></td><td>GLN with extension, mapped to ISA-95 site, area, line</td><td>Location labels, robot maps</td></tr>
+          <tr><td><b>Transport order</b></td><td>Order ID</td><td>Every event about the move</td></tr>
+          <tr><td><b>Person, robot</b></td><td>User ID; asset ID</td><td>Badge and login; fleet manager</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h3>Custody: a fixed chain of states</h3>
+      <p>Every move, of any type, is one transport order. It passes through a fixed chain of states, and the two in green need a person's scan and e-signature. A missing state shows up as a gap in the batch timeline.</p>
+      <div class="chain" aria-label="Order states">
+        <span class="pill">Requested</span><span class="arw">→</span><span class="pill">Assigned</span><span class="arw">→</span><span class="pill sg">Released</span><span class="arw">→</span><span class="pill">In transit</span><span class="arw">→</span><span class="pill">Airlock</span><span class="arw">→</span><span class="pill">Arrived</span><span class="arw">→</span><span class="pill sg">Accepted</span><span class="arw">→</span><span class="pill">Closed</span>
+      </div>
+      <div class="exs">
+        <div><span class="pill ex">On hold</span><p class="small" style="margin-top:8px">Fire alarm or fault. Resumes with the seal unbroken.</p></div>
+        <div><span class="pill ex">Diverted</span><p class="small" style="margin-top:8px">The lot went on hold in transit; the tote goes to quarantine.</p></div>
+        <div><span class="pill ex">Carrier changed</span><p class="small" style="margin-top:8px">Another robot or a person takes over. Signed, same order.</p></div>
+        <div><span class="pill ex">Rejected</span><p class="small" style="margin-top:8px">At release or acceptance, with a reason.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sp">Trusted source, storage and access for each piece of information</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Information</th><th>Trusted source</th><th>Stored where, in what format</th><th>Who reads it, how</th></tr></thead>
+    <tbody>
+      <tr><td><b>Material and batch master, process orders</b></td><td>ERP</td><td>ERP database; ISA-95 (B2MML) messages</td><td>Planners in ERP; MES and WMS by message</td></tr>
+      <tr><td><b>Lot QA status</b></td><td>QA decision, recorded in ERP</td><td>ERP; status event on the backbone</td><td>WMS and MES enforce it; everyone sees it in the timeline</td></tr>
+      <tr class="wrow"><td><b>Stock, locations, picks</b></td><td>WMS</td><td>WMS database</td><td>Warehouse in WMS; others in the timeline</td></tr>
+      <tr><td><b>Order execution, eBR, sampling</b></td><td>MES</td><td>MES and eBR database</td><td>Manufacturing in MES; QA in eBR review</td></tr>
+      <tr><td><b>Samples, test plans, results</b></td><td>LIMS</td><td>LIMS; raw data in the lab data system as AnIML or Allotrope</td><td>QC in LIMS; MES and QA by message</td></tr>
+      <tr><td><b>Release and accept signatures</b></td><td>The system that owns the step</td><td>That system's audit trail (Part 11, Annex 11)</td><td>In that system; the event points to it</td></tr>
+      <tr class="wrow"><td><b>Custody events</b></td><td>The system where the event happened</td><td>Custody record: append-only EPCIS 2.0 JSON-LD, kept as long as the batch record</td><td>QA in the batch timeline; others through one read API</td></tr>
+      <tr><td><b>Transport task, robot position</b></td><td>Fleet management</td><td>Fleet database; VDA 5050 state. Operational data, not a GxP record.</td><td>Flow controller on the flow board</td></tr>
+      <tr><td><b>Transit temperature</b></td><td>Logger in the tote or box</td><td>Sensor data inside the arrival event</td><td>Receiver at acceptance; QA</td></tr>
+      <tr><td><b>Airlock cycle, door states</b></td><td>Building control system</td><td>Building system history; airlock event on the backbone</td><td>Engineering; QA for moves between cleanroom grades</td></tr>
+      <tr><td><b>Equipment state</b></td><td>Line control (PLC, SCADA)</td><td>OPC UA, PackML states; historian</td><td>MES; engineering</td></tr>
+      <tr><td><b>Deviations</b></td><td>QMS</td><td>QMS database</td><td>QA; area leads</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="sp">One transport order in, standard custody events out</h3>
+  <p>The order is written at task level, so it doesn't care who carries it. The event follows GS1 EPCIS 2.0 and says what, when, where and why. Site-specific fields carry the checkpoint, the seal and a pointer to the signature, which stays in WMS.</p>
+  <div class="codes">
+    <div class="code"><div class="ch"><b>Transport order raised by WMS</b><button class="copy" type="button" data-c="c1">Copy</button></div>
+<pre><code id="c1">{
+  "orderId": "TO-004181",
+  "type": "MATERIAL",
+  "requestedBy": { "system": "MES", "ref": "Process order 24-117, staging 2 of 3" },
+  "raisedBy": "WMS",
+  "priority": "P2",
+  "neededBy": "2026-12-08T14:00:00+01:00",
+  "items": [
+    { "lot": "urn:epc:class:lgtin:4012345.010442.L2311-07", "qty": 25, "uom": "KGM" },
+    { "lot": "urn:epc:class:lgtin:4012345.020817.L2402-11", "qty": 1.2, "uom": "KGM" }
+  ],
+  "container": { "id": "urn:epc:id:grai:4012345.00001.TT0518", "seal": "T-77104" },
+  "from": "urn:epc:id:sgln:4012345.00001.WH-DOCK-3",
+  "via": ["urn:epc:id:sgln:4012345.00003.MAL-2"],
+  "to": "urn:epc:id:sgln:4012345.00002.L2-STAGING",
+  "conditions": { "tempC": [15, 25], "maxOutOfStorageMin": 240 },
+  "carriers": ["AMR", "AGV", "PERSON"],
+  "custody": { "release": "WMS", "accept": "MES" }
+}</code></pre></div>
+    <div class="code"><div class="ch"><b>Custody event at checkpoint 1a</b><button class="copy" type="button" data-c="c2">Copy</button></div>
+<pre><code id="c2">{
+  "@context": [
+    "https://ref.gs1.org/standards/epcis/2.0.0/epcis-context.jsonld",
+    { "site": "https://example.org/site-vocab/" }
+  ],
+  "type": "ObjectEvent",
+  "eventTime": "2026-12-08T13:31:07+01:00",
+  "eventTimeZoneOffset": "+01:00",
+  "action": "OBSERVE",
+  "bizStep": "departing",
+  "disposition": "in_transit",
+  "epcList": ["urn:epc:id:grai:4012345.00001.TT0518"],
+  "quantityList": [
+    { "epcClass": "urn:epc:class:lgtin:4012345.010442.L2311-07", "quantity": 25, "uom": "KGM" },
+    { "epcClass": "urn:epc:class:lgtin:4012345.020817.L2402-11", "quantity": 1.2, "uom": "KGM" }
+  ],
+  "readPoint": { "id": "urn:epc:id:sgln:4012345.00001.WH-DOCK-3" },
+  "bizTransactionList": [
+    { "type": "prodorder", "bizTransaction": "urn:example:prodorder:24-117" }
+  ],
+  "site:transportOrder": "TO-004181",
+  "site:checkpoint": "1a",
+  "site:seal": "T-77104",
+  "site:signature": { "recordIn": "WMS", "user": "wh-op-017", "meaning": "released to transport" },
+  "site:carrier": "AMR-W-05"
+}</code></pre></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="robots"><div class="wrap">
+  <h2>One logical fleet: any robot, any vendor, only where it is qualified</h2>
+  <p>Fleet management keeps one queue and one priority policy for every transport order, whichever system raised it. Vendor fleets carry out the moves over VDA 5050, or through an adapter for older fleets. A task only goes to a carrier that is qualified for every zone on its route.</p>
+  <h3 style="margin-top:24px">Where each carrier may go</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Carrier</th><th>Warehouse</th><th>Corridors, lifts</th><th>Controlled, Grade D</th><th>Grade C</th><th>QC lab</th></tr></thead>
+    <tbody>
+      <tr class="wrow"><td><b>Warehouse robot</b> (totes, pallets)</td><td>Yes</td><td>Yes</td><td>To the airlock only</td><td>No</td><td>No</td></tr>
+      <tr><td><b>Cleanroom robot</b> (cleanable, sealed)</td><td>No</td><td>Yes</td><td>Yes, after the airlock decontamination cycle</td><td>Hands over at the airlock</td><td>No</td></tr>
+      <tr><td><b>Sample robot</b> (locked, logged box)</td><td>Incoming samples</td><td>Yes</td><td>Pass-out hatch only</td><td>No</td><td>Yes</td></tr>
+      <tr><td><b>Mobile arm</b> (lab)</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes, under the lab orchestrator</td></tr>
+      <tr><td><b>Person with the app</b></td><td>Yes</td><td>Yes</td><td>Yes, gowned</td><td>Yes, gowned</td><td>Yes</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small mut" style="margin-top:8px">Example matrix. Site QA sets the real one as part of the contamination control strategy (EU GMP Annex 1), and the zone map in fleet management enforces it.</p>
+
+  <div class="two">
+    <div>
+      <h3>Who goes first</h3>
+      <p>Requesting systems set the class from their own data. Ties break on needed-by time, then on order age. A P1 never interrupts a robot in the middle of a handover. It takes the next free robot, or recalls one doing P3 or P4 work. Every override needs a reason and is recorded.</p>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Class</th><th>Typical work</th><th>Target pickup</th><th>Set by</th></tr></thead>
+        <tbody>
+          <tr><td><span class="p1">P1</span> Critical</td><td>Line-stop risk; release-critical or hold-time-limited samples</td><td class="nw">10 min</td><td>MES or LIMS rule; flow controller, with a reason</td></tr>
+          <tr><td><b>P2</b> Scheduled</td><td>Line supply in its time window; routine in-process samples</td><td>Before needed-by</td><td>Requesting system</td></tr>
+          <tr><td><b>P3</b> Routine</td><td>Stability and retained samples; replenishment</td><td class="nw">2 h</td><td>Requesting system</td></tr>
+          <tr><td><b>P4</b> Background</td><td>Returns, empty totes, waste</td><td>When idle</td><td>Requesting system</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h3>Worked example: urgent sample against routine delivery</h3>
+      <div class="box">
+        <ol>
+          <li><b>13:41</b> Line 2 releases an in-process sample. The line waits for the result, so LIMS marks it P1, needed at the at-line lab by 14:00.</li>
+          <li>Robot A is handing over a P2 kit at 1c. It is not interrupted.</li>
+          <li>Robot B is taking empty totes back (P4). Fleet management sends it to the nearest holding point, drops the P4 back into the queue and gives B the sample.</li>
+          <li><b>13:44</b> B picks up the sample at 2a. The P4 job is done later, when a robot is idle.</li>
+          <li>If no robot could make it, the flow board would suggest a person as carrier (exception B).</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="two">
+    <div>
+      <h3>Doors, lifts and airlocks are steps in the mission</h3>
+      <ol class="rules">
+        <li>Fleet management asks the building adapter for the airlock over OPC UA.</li>
+        <li>The outer door opens only if the inner door is closed and the airlock is free. The interlock stays in the PLC; software above it can ask but never bypass.</li>
+        <li>The robot enters and the door closes. For a robot crossing into Grade D, the decontamination cycle runs, and its ID and pass or fail are recorded.</li>
+        <li>The inner door opens, the robot leaves, and the airlock publishes the 1b event.</li>
+        <li>Lifts: the robot calls the lift and rides alone unless a risk assessment allows mixed rides.</li>
+        <li>On any fault, doors go to their safe state, the robot waits, and the flow controller is alerted.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>When a robot, route or system is unavailable</h3>
+      <ul class="rules">
+        <li><b>One robot:</b> its order goes to another qualified robot. The box stays locked and the seal keeps custody intact.</li>
+        <li><b>A whole vendor fleet:</b> other qualified fleets take over; otherwise people carry with the app.</li>
+        <li><b>A route, door or lift:</b> the robot reroutes or waits at a holding point. P1 orders can switch to a person.</li>
+        <li><b>The airlock:</b> material waits at the outside holding point and is moved by hand under the SOP.</li>
+        <li><b>Fleet management:</b> robots finish their mission and stop. Orders stay in WMS, MES and LIMS, and people carry them.</li>
+        <li><b>The backbone:</b> each adapter stores events locally and sends them in order once it is back. Nothing is lost.</li>
+      </ul>
+      <p class="small mut">Because the transport order doesn't care who carries it, a person can always take over without changing the contract.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="exceptions"><div class="wrap">
+  <h2>Two exceptions, walked through end to end</h2>
+  <p>One is a quality event and one is a robot failure. Both show the same pattern: the system acts at once, a named person decides, and the record stays complete without paper.</p>
+  <div class="xc">
+    <article class="xcard">
+      <span class="k">Exception A · quality</span>
+      <h3>A lot goes on QA hold while its tote is on the way</h3>
+      <p>Status was checked at pick and at dispatch, but it can still change in transit.</p>
+      <ol class="tl">
+        <li><time>13:31</time><div>Tote TT-0518 is released at 1a with lots L2311-07 and L2402-11, both released.<span class="by">Warehouse operator, WMS</span></div></li>
+        <li><time>13:36</time><div>QA puts L2402-11 on hold in ERP after a supplier notice. ERP publishes a status event.<span class="by">QA</span></div></li>
+        <li><time>13:36</time><div>WMS blocks the stock. The site orchestrator finds open order TO-004181 with that lot, still queued at the airlock.<span class="by">WMS, site orchestrator</span></div></li>
+        <li><time>13:37</time><div>The robot is diverted to the warehouse quarantine point. The flow controller and warehouse lead are alerted, and MES is told that kit 2 is late, with the reason.<span class="by">Fleet management, flow board</span></div></li>
+        <li><time>13:44</time><div>The warehouse operator checks the seal and accepts the tote into blocked stock, signing in WMS.<span class="by">Warehouse operator</span></div></li>
+        <li><time>13:58</time><div>WMS proposes the next released FEFO lot. The kit is re-picked, released at 1a and accepted at 1c at 14:12. The shift lead accepts the 12-minute delay.<span class="by">Warehouse lead, shift lead</span></div></li>
+      </ol>
+      <dl>
+        <dt>People decide</dt><dd>QA places the hold; the warehouse lead re-kits; the shift lead accepts the delay or raises it to P1.</dd>
+        <dt>Record</dt><dd>Hold, diversion, quarantine acceptance and the new kit, all on the same batch timeline. No deviation, because the lot never reached the line.</dd>
+        <dt>If it had arrived</dt><dd>MES blocks it at the use scan, the line returns it on the returns route, and QA checks whether any was used. If it was, QA opens a deviation in QMS.</dd>
+      </dl>
+    </article>
+    <article class="xcard">
+      <span class="k">Exception B · robot failure</span>
+      <h3>A robot stops while carrying a time-critical sample</h3>
+      <p>The sample must be tested within 60 minutes of sampling, at 2 to 8 °C.</p>
+      <ol class="tl">
+        <li><time>10:02</time><div>Sample S-24117-012 is released at 2a as P1. Robot AMR-S-02 leaves for the QC lab.<span class="by">Line operator, MES</span></div></li>
+        <li><time>10:09</time><div>The robot stops in corridor C2 with a drive fault. The box stays locked and the logger keeps recording.<span class="by">Fleet management</span></div></li>
+        <li><time>10:09</time><div>The site orchestrator checks: 53 minutes of hold time left, and no free qualified robot can arrive within 25 minutes. The flow board suggests a person.<span class="by">Site orchestrator</span></div></li>
+        <li><time>10:11</time><div>The flow controller accepts and assigns a QC runner in the app.<span class="by">Flow controller</span></div></li>
+        <li><time>10:15</time><div>The runner scans robot and sample and opens the box with their badge. They check the seal and sign “custody taken”: carrier changed, same order.<span class="by">QC runner, custody app</span></div></li>
+        <li><time>10:24</time><div>QC accepts at 2b in LIMS. The seal is intact, the trip stayed between 3.9 and 5.6 °C, and 22 minutes have passed since sampling. A technician recovers the robot.<span class="by">QC sample coordinator, technician</span></div></li>
+      </ol>
+      <dl>
+        <dt>People decide</dt><dd>The flow controller changes the carrier; QC accepts or rejects; engineering decides when the robot returns to service.</dd>
+        <dt>Record</dt><dd>Fault, carrier change with signature, acceptance and temperature data, all on one order. There is no gap in custody and no paper.</dd>
+        <dt>If time ran out</dt><dd>QC rejects at 2b with a reason, LIMS asks MES for a resample, and QA opens a deviation if the sample can't be repeated.</dd>
+      </dl>
+    </article>
+  </div>
+
+  <h3 class="sp">Every other failure has a first owner too</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>What goes wrong</th><th>Caught by</th><th>Robot does</th><th>First owner</th><th>Escalates to</th><th>In the record</th></tr></thead>
+    <tbody>
+      <tr class="wrow"><td><b>Wrong, expired or unreleased lot</b></td><td>WMS scan at pick or 1a</td><td>Doesn't leave</td><td>Warehouse operator</td><td>Warehouse lead</td><td>Release rejected, with reason</td></tr>
+      <tr class="wrow"><td><b>Short pick or incomplete kit</b></td><td>WMS completeness check</td><td>Not called</td><td>Warehouse operator</td><td>Warehouse lead, then MES planner</td><td>Order delayed, new needed-by</td></tr>
+      <tr class="wrow"><td><b>Lot status changes in transit</b></td><td>ERP status event, site orchestrator</td><td>Diverted to quarantine</td><td>Warehouse lead</td><td>QA</td><td>Exception A</td></tr>
+      <tr><td><b>Robot fault or low battery</b></td><td>Fleet management</td><td>Stops safely; box stays locked</td><td>Flow controller reassigns or sends a person</td><td>Engineering</td><td>Exception B</td></tr>
+      <tr><td><b>Aisle blocked; door, lift or airlock fault</b></td><td>Fleet management, building adapter</td><td>Reroutes, or waits at a holding point</td><td>Flow controller</td><td>Facilities</td><td>Delay with cause; airlock cycle repeated</td></tr>
+      <tr><td><b>Fire alarm</b></td><td>Fire panel through the building adapter</td><td>Parks clear of escape routes; doors fail safe</td><td>Building emergency team</td><td>EHS</td><td>Hold on open orders; hold times rechecked at all-clear</td></tr>
+      <tr><td><b>Nobody accepts within 10 min</b></td><td>Site orchestrator timer</td><td>Waits, then goes to the area holding point</td><td>Receiving area lead</td><td>Flow controller</td><td>Escalation events</td></tr>
+      <tr><td><b>Seal broken, temperature out of range, hold time passed</b></td><td>Checks at acceptance</td><td>Waits for decision</td><td>Receiver rejects</td><td>QA opens a deviation; MES asks for a resample</td><td>Rejection linked to the deviation</td></tr>
+      <tr><td><b>Delivered to the wrong point</b></td><td>Location scan at acceptance</td><td>Waits</td><td>Receiving area lead</td><td>Flow controller</td><td>Mismatch event, then reroute</td></tr>
+      <tr><td><b>Person and robot near-miss</b></td><td>Safety scanner, e-stop</td><td>Stops</td><td>Flow controller</td><td>EHS</td><td>Incident linked to the order</td></tr>
+      <tr><td><b>Backbone or orchestrator down</b></td><td>Health monitor</td><td>Finishes its mission</td><td>IT/OT on call</td><td>Site IT</td><td>Events buffered and sent in order, marked late</td></tr>
+      <tr><td><b>WMS, MES or LIMS down</b></td><td>Health monitor</td><td>No new orders from that system</td><td>System owner</td><td>Site IT</td><td>Paper custody form under the downtime SOP, entered later</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt" id="gxp"><div class="wrap">
+  <h2>Quality, data integrity, safety and access are designed in, not added</h2>
+  <div class="two" style="margin-top:16px">
+    <div>
+      <h3>How patients and product are protected</h3>
+      <ul class="rules">
+        <li><b>Right material:</b> lot status is checked at pick, at dispatch and at use, and a hold reaches robots in transit within seconds.</li>
+        <li><b>Right condition:</b> items travel in a sealed tote or box with temperature logged for the whole trip. Hold time and out-of-storage time are checked at acceptance.</li>
+        <li><b>Right place:</b> robots enter only zones they are qualified for. Crossings into Grade D follow the contamination control strategy.</li>
+        <li><b>Right record:</b> every handover is signed twice, every step in between is recorded automatically, and gaps show up in the timeline.</li>
+        <li><b>Right decision:</b> quality decisions stay with trained people.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Decisions that stay with trained people</h3>
+      <ul class="rules">
+        <li>Lot disposition and batch release (QA, Qualified Person)</li>
+        <li>Accepting or rejecting at every handover</li>
+        <li>Classifying a deviation and assessing its impact</li>
+        <li>Overriding FEFO or transport priority, always with a reason</li>
+        <li>Releasing material from quarantine</li>
+        <li>Restarting after a fire alarm, safety stop or incident</li>
+        <li>Approving a robot for a new zone, or changing a contract</li>
+      </ul>
+      <p class="small mut">Software may suggest, for example diverting a tote or drafting a deviation. A named person decides.</p>
+    </div>
+  </div>
+
+  <h3 class="sp">Electronic records and audit trails, against ALCOA+</h3>
+  <div class="alc">
+    <div><b>Attributable</b>Every event names the user, robot or system, and each signature states its meaning.</div>
+    <div><b>Legible</b>One documented event format, EPCIS 2.0, readable for the whole retention period.</div>
+    <div><b>Contemporaneous</b>Events are time-stamped at the scan, on synchronised clocks.</div>
+    <div><b>Original</b>The signature stays in the system that owns the step; the event points to it.</div>
+    <div><b>Accurate</b>Identities are scanned, never typed.</div>
+    <div><b>Complete</b>Every order has a fixed chain of states, and a missing one is flagged.</div>
+    <div><b>Consistent</b>One GS1 ID per item, in every system.</div>
+    <div><b>Enduring</b>The custody record is append-only and kept as long as the batch record.</div>
+    <div><b>Available</b>QA sees a batch's whole chain in one timeline.</div>
+  </div>
+  <p class="small" style="margin-top:12px">FAIR as well: data is findable through GS1 IDs and accessible through one read API with role-based access. It is interoperable through EPCIS, ISA-95 and AnIML, and reusable because the vocabulary is documented and shared with the next site.</p>
+
+  <h3 class="sp">What gets qualified or validated</h3>
+  <p>The approach is risk-based, following GAMP 5 (second edition) and computer software assurance. Testing effort goes where a failure could harm the patient or the record. In short: validate the record and the interfaces, and qualify the robots for their zones.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Part</th><th>GxP impact</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td><b>WMS, MES, LIMS, ERP, QMS</b></td><td>High, already validated</td><td>Change control for new configuration and interfaces; regression tests</td></tr>
+      <tr><td><b>Adapters</b></td><td>High: they carry GxP data</td><td>Validated as interfaces with mapping, failure and reconciliation tests. Validated once, then verified at each site.</td></tr>
+      <tr><td><b>Custody record and batch timeline</b></td><td>High: QA reviews it</td><td>Part 11 and Annex 11 controls: audit trail, access, retention, and a backup and restore test</td></tr>
+      <tr><td><b>Custody app</b></td><td>High: it captures signatures</td><td>Signature meaning and identity checks, usability tested with operators</td></tr>
+      <tr><td><b>Site orchestrator</b></td><td>Medium: diverts and alerts, decides nothing about quality</td><td>Rule tests, configuration control</td></tr>
+      <tr><td><b>Fleet management and robots</b></td><td>Low to medium: transport only</td><td>Qualified for their zones (cleanability, particles); maps and zones under change control; no GxP data stored</td></tr>
+      <tr><td><b>Airlocks and doors</b></td><td>Already qualified</td><td>Decontamination cycle validated for robots crossing into Grade D</td></tr>
+      <tr><td><b>Backbone and network</b></td><td>Infrastructure</td><td>Installation qualification, monitoring, load tests</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="two">
+    <div>
+      <h3>Safety</h3>
+      <ul class="rules">
+        <li>ISO 3691-4 operating zones for robots and forklifts, with right of way for people, and a zone risk assessment before go-live.</li>
+        <li>ISO 10218 for robot arms on mobile robots that load machines or instruments.</li>
+        <li>Door and airlock interlocks stay in the PLC. Software can request, never bypass.</li>
+        <li>On a fire alarm, every robot parks clear of escape routes.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Cybersecurity, following IEC 62443</h3>
+      <ul class="rules">
+        <li>Robots, line control, lab and business systems sit in separate network zones. The backbone is the only route between them.</li>
+        <li>The broker uses mutual TLS and per-system topic permissions, so a system can only publish its own events.</li>
+        <li>Robots have no internet access. Vendor remote support goes through a monitored jump host, approved per session.</li>
+        <li>Supplier requirements ask for signed firmware, software bills of materials and IEC 62443-4-2 certified components.</li>
+        <li>A restore drill runs before go-live, and adapters buffer events if the network drops.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sp">Who sees what, and how</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Who</th><th>Sees</th><th>Through</th></tr></thead>
+    <tbody>
+      <tr class="wrow"><td><b>Warehouse, line and QC operators</b></td><td>Their next handover, with every check pre-filled</td><td>Custody app on a handheld</td></tr>
+      <tr><td><b>Flow controller</b></td><td>Every open transport order, robot and exception</td><td>Flow board</td></tr>
+      <tr><td><b>QA</b></td><td>A batch's whole chain, exceptions first; deviations</td><td>Batch timeline, QMS</td></tr>
+      <tr><td><b>Area leads, planners</b></td><td>On-time delivery, lead times and open exceptions in their area</td><td>Dashboards, their own system</td></tr>
+      <tr><td><b>QC analysts</b></td><td>Samples arriving, with transit data</td><td>LIMS</td></tr>
+      <tr><td><b>Engineering</b></td><td>Robot health, door and airlock faults</td><td>Fleet management, building system</td></tr>
+      <tr><td><b>Suppliers</b></td><td>No GxP data; only their own equipment, in approved sessions</td><td>Jump host</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small mut" style="margin-top:8px">Single sign-on with role-based access. Outside their own area, people get read-only access.</p>
+
+  <div class="screens">
+    <figure class="dev">
+      <div class="scr">
+        <div class="sb"><span>13:30</span><span>Warehouse handheld</span></div>
+        <div class="ah"><b>Release to robot</b><span>Checkpoint 1a</span></div>
+        <div class="cd"><div class="big">TO-004181</div><div>Staging 2 of 3, process order 24-117</div><div>To Line 2 staging via airlock MAL-2</div><span class="tg2">P2, needed by 14:00</span></div>
+        <ul class="chk">
+          <li><span>Tote TT-0518, seal T-77104</span><span class="v">scanned</span></li>
+          <li><span>Lots scanned</span><span class="v">2 of 2</span></li>
+          <li><span>Lot status</span><span class="v">released</span></li>
+          <li><span>FEFO order</span><span class="v">kept</span></li>
+        </ul>
+        <div class="btn">Sign and release</div>
+        <p class="hint">Signature is stored in WMS. AMR-W-05 at lane 3 leaves when you sign.</p>
+      </div>
+      <figcaption>Warehouse operator releases a kit (1a)</figcaption>
+    </figure>
+    <figure class="dev">
+      <div class="scr">
+        <div class="sb"><span>10:24</span><span>QC receipt bench 1</span></div>
+        <div class="ah"><b>Accept sample</b><span>Checkpoint 2b</span></div>
+        <div class="cd"><div class="big">S-24117-012</div><div>Batch 24-117, in-process sample</div><div>Carried by person (robot fault)</div><span class="tg2 hot">P1, test within 60 min</span></div>
+        <ul class="chk">
+          <li><span>Seal T-77120</span><span class="v">intact</span></li>
+          <li><span>Temperature, limit 2–8 °C</span><span class="v">3.9–5.6 °C</span></li>
+          <li><span>Since sampling</span><span class="v">22 min</span></li>
+        </ul>
+        <div class="btn">Accept and sign</div>
+        <div class="btn2">Reject with reason</div>
+      </div>
+      <figcaption>QC sample coordinator accepts a sample (2b)</figcaption>
+    </figure>
+    <figure class="dev tab">
+      <div class="scr">
+        <div class="sb"><span>13:40</span><span>Control room</span></div>
+        <div class="ah"><b>Flow board, day shift</b><span>14 open, 2 exceptions</span></div>
+        <div class="er"><b>TO-004181 Materials, Line 2</b><span>Lot L2402-11 put on hold by QA. Diverted to quarantine point Q1. Re-kit started.</span><em>Diverted</em></div>
+        <div class="er warn"><b>TO-004176 Materials, Line 3</b><span>Not accepted at line-side for 12 min. Line lead notified.</span><em>Escalated</em></div>
+        <div class="scroll"><table>
+          <tr><td>TO-004182</td><td>Sample</td><td>P1</td><td>In transit, 2a to 2b</td><td class="nw">ETA 6 min</td></tr>
+          <tr><td>TO-004183</td><td>Materials</td><td>P2</td><td>At airlock 1b</td><td class="nw">Due 14:10</td></tr>
+          <tr><td>TO-004180</td><td>Return</td><td>P4</td><td>Queued</td><td class="nw">When idle</td></tr>
+          <tr><td>TO-004178</td><td>Materials</td><td>P2</td><td>Accepted at 1c</td><td class="nw">Closed</td></tr>
+        </table></div>
+        <div class="fr"><span>7 robots, 2 vendors</span><span>5 busy</span><span>1 charging</span><span>1 idle</span><span>1 person carrier</span></div>
+      </div>
+      <figcaption>Flow controller's board</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section class="band" id="pilot"><div class="wrap">
+  <h2>Pilot: twelve weeks on one line, led by the warehouse, with robots the site already has</h2>
+  <div class="pil">
+    <div>
+      <h3>Scope</h3>
+      <ul>
+        <li><b>Route A by robot (our team):</b> warehouse dispatch dock to the airlock, then Line 2 staging, with returns coming back. The existing warehouse robots stop at the airlock, and an operator moves the tote through it, as today.</li>
+        <li><b>Route B by people:</b> Line 2 sample point to QC sample receipt, carried by people with the same app and the same transport orders. This proves the contract before a sample robot is bought. Later the robot replaces the person with no change to MES or LIMS.</li>
+        <li><b>Result loop:</b> LIMS approval goes into eBR, and QA disposition reaches WMS through ERP. No new lab automation.</li>
+        <li>One product, day shift. Paper stays the record until the shadow weeks show the events are complete.</li>
+      </ul>
+      <h3>Build</h3>
+      <p>On-prem backbone and custody record; adapters for WMS, MES, LIMS, ERP status and the existing fleet manager; the custody app; a building adapter for two doors; the flow board; and a thin orchestrator with two rules, the acceptance timer and lot-hold diversion. Not yet: site-wide priority rules, because one fleet's own priorities are enough for one route.</p>
+      <h3>Why this starting point</h3>
+      <ul>
+        <li>It uses robots and systems the site already runs.</li>
+        <li>It needs no cleanroom qualification of a robot within twelve weeks.</li>
+        <li>It touches all three areas through the sample route and the result loop.</li>
+        <li>Every piece built is reused later.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Plan</h3>
+      <div class="gt" aria-label="Twelve-week plan">
+        <div class="gr"><span></span><div class="wk"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div></div>
+        <div class="gr"><span>Flow simulation and baseline measures</span><div class="trk"><i style="left:0;width:16.67%"></i></div></div>
+        <div class="gr"><span>Contracts signed; zone and GxP risk assessment; works council</span><div class="trk"><i style="left:0;width:25%"></i></div></div>
+        <div class="gr"><span>Build backbone, adapters, app, board</span><div class="trk"><i style="left:16.67%;width:41.67%"></i></div></div>
+        <div class="gr"><span>SOPs; super-users trained first</span><div class="trk"><i style="left:33.33%;width:33.33%"></i></div></div>
+        <div class="gr"><span>Risk-based validation</span><div class="trk"><i style="left:41.67%;width:33.33%"></i></div></div>
+        <div class="gr"><span>Route A: shadow, then live</span><div class="trk"><i class="sh" style="left:58.33%;width:16.67%"></i><i class="lv2" style="left:75%;width:25%"></i></div></div>
+        <div class="gr"><span>Route B by people: shadow, then live</span><div class="trk"><i class="sh" style="left:58.33%;width:16.67%"></i><i class="lv2" style="left:75%;width:25%"></i></div></div>
+        <div class="gr"><span>Drills of exceptions A and B</span><div class="trk"><i style="left:66.67%;width:16.67%"></i></div></div>
+        <div class="gr"><span>Go / no-go for phase 2</span><div class="trk"><i style="left:91.67%;width:8.33%"></i></div></div>
+      </div>
+      <p class="small mut" style="margin-top:10px">Dashed: shadow mode, with paper as the record. Green: live, with the custody record as the record. The heads of manufacturing, QC and QA decide the go/no-go together with the warehouse lead.</p>
+      <h3 style="margin-top:24px">Targets to agree before go-live</h3>
+      <div class="tgs" style="margin-top:8px">
+        <div><b>100%</b>of handovers with both signatures and every event</div>
+        <div><b>98%</b>of line supply accepted before needed-by</div>
+        <div><b>0</b>unreleased or wrong lots reaching the line</div>
+        <div><b>15 min</b>median time to resolve an exception</div>
+        <div><b>0</b>safety incidents</div>
+        <div><b>2 of 2</b>exception drills passed without paper</div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="roadmap"><div class="wrap">
+  <h2>From one route to a reuse kit for every site</h2>
+  <p>Each phase ends with a proof point, so the next phase is a decision based on results rather than on hope.</p>
+  <div class="ph">
+    <div><span class="k">Phase 1 · months 0–3</span><b>Pilot: prove the contract</b>
+      <ul><li>One route by robot, one by people</li><li>Complete custody record without paper</li><li>Both exceptions drilled</li></ul>
+      <p class="ex"><b style="display:inline;font-size:inherit">Proof:</b> QA accepts the custody record as the record.</p></div>
+    <div><span class="k">Phase 2 · months 3–12</span><b>Whole site</b>
+      <ul><li>All lines, at-line and central labs</li><li>Sample robots replace people on Route B</li><li>A second robot vendor joins over VDA 5050, with no change to WMS, MES or LIMS</li><li>A cleanroom robot qualified for the airlock into Grade D</li><li>First machine-loading trial on a packaging line; at-line PAT results on the backbone</li></ul>
+      <p class="ex"><b style="display:inline;font-size:inherit">Proof:</b> a new vendor onboarded in under eight weeks.</p></div>
+    <div><span class="k">Phase 3 · months 12–24</span><b>Second site, with a reuse kit</b>
+      <ul><li>Event vocabulary and data model</li><li>Contract templates</li><li>Adapter library for common systems</li><li>Validation templates</li><li>Training modules and the flow simulation model</li></ul>
+      <p class="ex"><b style="display:inline;font-size:inherit">Proof:</b> second site live in half the effort of the first.</p></div>
+    <div><span class="k">Phase 4 · from month 24</span><b>Industry</b>
+      <ul><li>Share the custody event profile and the handshake specifications with ISPE, GS1, the OPC Foundation and VDMA</li><li>Write them into supplier requirements</li></ul>
+      <p class="ex"><b style="display:inline;font-size:inherit">Proof:</b> suppliers ship the interfaces as standard.</p></div>
+  </div>
+  <h3 class="sp">Out-of-the-box: the same architecture with emerging technology</h3>
+  <div class="var4">
+    <div><b>Live digital twin</b>The flow simulation from week 1 stays connected to live events. It predicts late deliveries and tests layout changes before anything moves.</div>
+    <div><b>AI that suggests, people decide</b>Optimised robot assignment, and exception triage that drafts the deviation from the event chain. Rules still govern P1, and QA still decides.</div>
+    <div><b>Fewer samples to carry</b>In-line PAT and real-time release testing remove trips altogether. The best sample transport is the one not needed.</div>
+    <div><b>Self-describing equipment</b>Robots and modules describe their capabilities and zones in an Asset Administration Shell or MTP, so onboarding becomes configuration.</div>
+  </div>
+  <p class="small mut" style="margin-top:16px">Also useful: mobile arms that load machines and instruments, and private 5G for robot coverage in large buildings and lifts. Not needed: blockchain. One site with validated audit trails and an append-only record already has the trust it would bring.</p>
+</div></section>
+
+<section class="band" id="people"><div class="wrap">
+  <h2>One owner for the whole flow, and a change plan people can trust</h2>
+  <div class="two" style="margin-top:16px">
+    <div>
+      <h3>Who owns the complete process</h3>
+      <p>The site head of operations owns the flow from warehouse to QC result, as end-to-end process owner. They chair a monthly flow board with the warehouse, manufacturing and QC leads, QA, engineering and IT/OT.</p>
+      <p>The board owns the handover contracts, the priority rules and the data model. Each area lead owns their area and their side of each contract. A design authority in IT/OT looks after the adapters and the event vocabulary.</p>
+    </div>
+    <div>
+      <h3>How ways of working change</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Who</th><th>Today</th><th>With this concept</th></tr></thead>
+        <tbody>
+          <tr class="wrow"><td><b>Warehouse operator</b></td><td>Walks totes to the line</td><td>Releases, and handles exceptions</td></tr>
+          <tr><td><b>Line operator</b></td><td>Fetches material, walks samples</td><td>Accepts at the line; releases samples</td></tr>
+          <tr><td><b>QC</b></td><td>Samples arrive at random, without transit data</td><td>Accepts with temperature and time attached</td></tr>
+          <tr><td><b>QA</b></td><td>Reviews paper transfer forms</td><td>Reviews by exception in one timeline</td></tr>
+          <tr><td><b>Engineering</b></td><td>One vendor, one custom link</td><td>Several vendors behind one interface</td></tr>
+          <tr><td><b>New: flow controller</b></td><td>No such role</td><td>Watches all flows, assigns carriers, runs escalations</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <h3 class="sp">Which team owns each decision</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Decision</th><th>Decided by</th><th>Enforced by</th><th>Escalates to</th></tr></thead>
+    <tbody>
+      <tr><td><b>A lot may be used</b></td><td>QA</td><td>ERP status; checks in WMS and MES</td><td>Head of QA, Qualified Person</td></tr>
+      <tr><td><b>What is needed, and by when</b></td><td>Manufacturing planner</td><td>MES</td><td>Production manager</td></tr>
+      <tr class="wrow"><td><b>Which lot is picked</b></td><td>FEFO rule; the warehouse lead overrides with a reason</td><td>WMS</td><td>Warehouse manager</td></tr>
+      <tr><td><b>Transport priority</b></td><td>Rules; the flow controller overrides with a reason</td><td>Fleet management</td><td>End-to-end process owner</td></tr>
+      <tr><td><b>Accept or reject a handover</b></td><td>Receiving operator</td><td>WMS, MES or LIMS</td><td>Area lead, then QA</td></tr>
+      <tr><td><b>A robot may enter a zone</b></td><td>QA with engineering</td><td>Zone map in fleet management</td><td>Change control</td></tr>
+      <tr><td><b>A deviation and its impact</b></td><td>QA</td><td>QMS</td><td>Head of QA</td></tr>
+      <tr><td><b>Restart after an alarm or incident</b></td><td>EHS and flow controller</td><td>Fleet management, building</td><td>Site emergency lead</td></tr>
+      <tr><td><b>A change to a contract or the data model</b></td><td>Flow board</td><td>Change control, design authority</td><td>End-to-end process owner</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="three">
+    <div>
+      <h3>Involvement</h3>
+      <ul class="rules">
+        <li>Two super-users from each area co-design the contracts and the screens.</li>
+        <li>Operators try the flow in the simulation before any robot moves.</li>
+        <li>Shadow weeks run before live, and a weekly feedback round follows go-live.</li>
+        <li>Anyone may stop a robot or reject a handover, without blame.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Communication</h3>
+      <ul class="rules">
+        <li><b>Week 0:</b> site leadership explains why. The goal is less walking and fewer errors, not fewer people.</li>
+        <li><b>Week 2:</b> design sprints with super-users.</li>
+        <li><b>Week 6:</b> demo in the simulation.</li>
+        <li><b>Week 8:</b> hands-on practice during shadow mode.</li>
+        <li><b>Go-live:</b> floor walks, then a monthly results board on site.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Acceptance and trust</h3>
+      <ul class="rules">
+        <li>Area leads sign their contracts before go-live.</li>
+        <li>An agreement with the works council (or employee representatives) that event data is not used to monitor individual performance.</li>
+        <li>Tracked: share of handovers without paper, override and rejection trends, and a quarterly trust survey.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sp">Training: short, specific to each role, and proven by doing</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Role</th><th>Does in this flow</th><th>Training</th><th>Proven by</th></tr></thead>
+    <tbody>
+      <tr class="wrow"><td><b>Warehouse operator</b></td><td>Picks, stages and releases at 1a; accepts returns</td><td>2 h: custody app, seals and labels, working beside robots, downtime fallback</td><td>First 5 releases supervised</td></tr>
+      <tr class="wrow"><td><b>Warehouse lead</b></td><td>Handles rejects, holds and FEFO overrides; sequences staging lanes</td><td>3 h: the above, plus override rules and the escalation matrix</td><td>Practical sign-off</td></tr>
+      <tr><td><b>Line operator</b></td><td>Airlock transfer, accepts at 1c, releases samples at 2a and returns</td><td>3 h: custody app, airlock steps, sample box</td><td>First 5 of each supervised</td></tr>
+      <tr><td><b>QC sample coordinator</b></td><td>Accepts or rejects samples at 2b</td><td>2 h: receipt checks, rejection criteria, LIMS receipt</td><td>Practical sign-off</td></tr>
+      <tr><td><b>Flow controller</b> <span class="tag">new</span></td><td>Watches all orders, reassigns carriers, overrides priority, runs escalations and restarts</td><td>3 days: fleet management, flow board, escalation matrix, fire and outage drills</td><td>Drill passed, then 2 shadow shifts</td></tr>
+      <tr><td><b>Robot technician</b></td><td>Recovers robots, maintenance, map and zone changes under change control</td><td>Vendor course for each fleet, plus 1 day of site procedures</td><td>Vendor certificate, site sign-off</td></tr>
+      <tr><td><b>QA</b></td><td>Owns the custody procedure, reviews the timeline, handles deviations</td><td>Half a day: timeline review, deviation triggers, periodic review</td><td>Review of a pilot batch</td></tr>
+      <tr><td><b>IT/OT</b></td><td>Runs the backbone, adapters and custody record: access, backups, cybersecurity</td><td>1 day, plus runbook</td><td>Restore test passed</td></tr>
+      <tr><td><b>Everyone on site</b></td><td>Shares corridors with robots</td><td>15 min: right of way, e-stop, keep docks and holding points clear</td><td>Site induction record</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt" id="standards"><div class="wrap">
+  <h2>How the standards fit together, and eight asks to suppliers and industry groups</h2>
+  <p>Each standard solves one part of the problem. Together they cover most of the site, but five connections are still missing; they are the red numbers in the system diagram.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Standard</th><th>Where we use it</th><th>Value it adds</th></tr></thead>
+    <tbody>
+      <tr><td><b>ISA-95 / IEC 62264</b></td><td>Levels, the site-area-line hierarchy, order and material messages between ERP, MES, WMS and LIMS, backbone topic names</td><td>One structure and vocabulary from planning to the floor</td></tr>
+      <tr><td><b>OPC UA</b></td><td>Line equipment, PAT analyzers, doors, lifts, airlocks</td><td>Structured data with information models, alarms and audit events</td></tr>
+      <tr><td><b>LADS</b> (OPC UA)</td><td>Lab instruments reporting status and results</td><td>Lab devices look the same as plant devices to MES and dashboards</td></tr>
+      <tr><td><b>SiLA 2</b></td><td>Lab orchestrator to instruments and mobile arms</td><td>Instruments become plug-and-play services inside the lab</td></tr>
+      <tr><td><b>VDA 5050</b> (version 3)</td><td>Fleet management to robots of any vendor; zones for cleanroom boundaries</td><td>Mixed fleets under one queue</td></tr>
+      <tr><td><b>MTP and PackML</b></td><td>Process modules and line states</td><td>Equipment can be added and orchestrated without custom code</td></tr>
+      <tr><td><b>GS1 IDs and EPCIS 2.0</b></td><td>Item, container and location IDs; custody events with sensor data</td><td>One identity and one chain of custody across systems</td></tr>
+      <tr><td><b>MQTT</b></td><td>Backbone transport</td><td>Light, event-driven, widely supported on the floor</td></tr>
+      <tr><td><b>AnIML, Allotrope</b></td><td>Raw data and results from the lab</td><td>Results that outlive the instrument software</td></tr>
+      <tr><td><b>SAP standard connections</b></td><td>S/4HANA to EWM, production supply in EWM, QM lot status, EWM warehouse robotics</td><td>No custom code in ERP and WMS</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="sp">Recommendations: what is still missing, and who should close it</h3>
+  <div class="recs">
+    <div><span class="rn">1</span><div><b>A transport order interface above VDA 5050</b><p>VDA 5050 stops at the fleet manager. Every WMS, MES and LIMS still needs a custom link to ask for a move and follow it. A vendor-neutral transport order and status interface is needed.</p><p class="who">VDA and VDMA, OPC Foundation, ISA-95 committee, WMS and MES vendors</p></div></div>
+    <div><span class="rn">2</span><div><b>A common model for doors, lifts and airlocks</b><p>Each site integrates these by hand. An OPC UA information model would cover requests, states and the airlock's decontamination cycle.</p><p class="who">OPC Foundation, VDMA, building automation suppliers</p></div></div>
+    <div><span class="rn">3</span><div><b>A robot-to-machine load handshake</b><p>Semiconductor fabs standardised this long ago (SEMI E84). Pharma needs a handshake between a mobile robot and a filling or packaging line, mapped to PackML states and VDA 5050 actions.</p><p class="who">OMAC (PackML), VDMA, equipment makers</p></div></div>
+    <div><span class="rn">4</span><div><b>A robot-to-instrument labware handover</b><p>SiLA 2 and LADS describe instruments, and VDA 5050 describes robots, but nothing maps one to the other. A shared mapping and reference implementation are needed.</p><p class="who">SiLA consortium, OPC Foundation LADS group, VDA 5050 group</p></div></div>
+    <div><span class="rn">5</span><div><b>A GxP custody event profile</b><p>EPCIS was built for supply chains between companies. An intra-site pharma profile would define steps for release, accept, airlock transfer and sample receipt, signature meaning and sensor data.</p><p class="who">ISPE with GS1 Healthcare</p></div></div>
+    <div><span class="rn k">6</span><div><b>Guidance for qualifying shared robots across grades</b><p>Who owns a robot that serves GMP and non-GMP areas, how to qualify it, and how to validate airlock decontamination for robots.</p><p class="who">ISPE Good Practice Guide, with regulators' input</p></div></div>
+    <div><span class="rn k">7</span><div><b>Machine-readable capability descriptions</b><p>Robots, modules and instruments should state their capabilities, zones and interfaces in a standard form, such as an Asset Administration Shell or MTP, so onboarding becomes configuration.</p><p class="who">IDTA, NAMUR, ISPE Plug &amp; Produce community</p></div></div>
+    <div><span class="rn k">8</span><div><b>Supplier commitments in every purchase</b><p>Part 11-ready audit trails, conformance tests for VDA 5050, SiLA 2 and LADS, IEC 62443-4-2 certification, software bills of materials, and open APIs without fees per interface.</p><p class="who">All suppliers, through user requirement specifications</p></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="value"><div class="wrap">
+  <h2>What the site gets, and how this answers the judging questions</h2>
+  <div class="tgs">
+    <div><b>45 → 10</b>Interfaces for ten systems: pairwise links compared with one adapter each</div>
+    <div><b>0</b>Wrong or unreleased lots at the line: status is checked three times, and holds reach robots in transit</div>
+    <div><b>Weeks</b>To add a robot vendor or an instrument, not a project. Target: under eight weeks.</div>
+    <div><b>Faster</b>Dock-to-line and sample-to-lab times; QC starts with full transit data, so batches release sooner</div>
+    <div><b>1 timeline</b>For QA to review by exception, instead of chasing paper forms</div>
+    <div><b>Half</b>The effort for the second site, with the reuse kit (target)</div>
+  </div>
+
+  <h3 class="sp">Against the success criteria</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Criterion</th><th>Our answer</th><th>See</th></tr></thead>
+    <tbody>
+      <tr><td><b>Clarity</b></td><td>Five rules, one system diagram, one route map</td><td><a href="#brief">Brief</a>, <a href="#system">System</a></td></tr>
+      <tr><td><b>End-to-end thinking</b></td><td>Eight steps from process order to released result. The warehouse is worked out in depth, and every handover to manufacturing and QC is defined.</td><td><a href="#scenario">Flow</a>, <a href="#handovers">Handovers</a></td></tr>
+      <tr><td><b>Clear responsibilities</b></td><td>Every system's job, every decision's owner, every failure's first owner</td><td><a href="#system">System</a>, <a href="#people">People</a>, <a href="#exceptions">Exceptions</a></td></tr>
+      <tr><td><b>Interoperability</b></td><td>A standard per connection, one adapter per system, any carrier, and five missing standards named</td><td><a href="#standards">Standards</a></td></tr>
+      <tr><td><b>Quality and safety</b></td><td>Status checked three times; two-party signatures; zone qualification; ISO 3691-4; IEC 62443</td><td><a href="#gxp">GxP</a></td></tr>
+      <tr><td><b>Feasibility</b></td><td>A 12-week pilot on robots and systems the site already runs, with clear proof points</td><td><a href="#pilot">Pilot</a>, <a href="#roadmap">Roadmap</a></td></tr>
+      <tr><td><b>People</b></td><td>One flow owner, a new flow controller role, co-design, training proven by doing, and a works council agreement</td><td><a href="#people">People</a></td></tr>
+      <tr><td><b>Value</b></td><td>Faster supply and testing, no wrong lots, new vendors in weeks, ten adapters instead of 45 links</td><td>Above</td></tr>
+      <tr><td><b>Scope</b></td><td>Technology plus workflows, governance through the flow board, ownership and an adoption plan</td><td><a href="#people">People</a>, <a href="#roadmap">Roadmap</a></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="sp">Quick answers for the questions round</h3>
+  <dl class="qa">
+    <div><dt>Isn't the backbone just a new monolith?</dt><dd>No. It carries and archives events, owns no master data and makes no quality decision. The broker can be swapped without touching any system.</dd></div>
+    <div><dt>What starts the process?</dt><dd>The ERP process order. After that, the MES material request, the eBR sampling step and LIMS approval each trigger the next step.</dd></div>
+    <div><dt>Can one fleet serve all three areas?</dt><dd>One logical fleet, yes: one queue and one set of rules. Physically, each robot goes only where it is qualified.</dd></div>
+    <div><dt>Urgent sample against routine delivery?</dt><dd>The P1 sample takes the next free robot or recalls one doing P3 or P4 work. It never interrupts a handover.</dd></div>
+    <div><dt>What if a robot fails?</dt><dd>Another robot takes over, or a person carries the item with the same app. The seal and the order stay the same.</dd></div>
+    <div><dt>What must be validated?</dt><dd>The record, the adapters and the app. Robots are qualified for their zones but don't hold GxP data.</dd></div>
+    <div><dt>Which decisions stay with people?</dt><dd>Disposition, accept or reject, deviations, overrides, quarantine release and restarts.</dd></div>
+    <div><dt>Who owns the whole process?</dt><dd>The site head of operations, as end-to-end process owner, with a monthly flow board.</dd></div>
+    <div><dt>How do old systems join?</dt><dd>Through a translation adapter. When a system is replaced, only its adapter changes.</dd></div>
+    <div><dt>How does it scale to another site?</dt><dd>With the reuse kit: vocabulary, contracts, adapters, validation templates and training.</dd></div>
+  </dl>
+</div></section>
+
+<section class="band alt" id="evidence"><div class="wrap">
+  <h2>Built on the fleet-manager survey and on recent research</h2>
+  <h3 style="margin-top:20px">Fleet managers' top asks are about the building, so they live in fleet management and the building adapters</h3>
+  <p>The scores are from the survey slide in the background material (maximum 10). The right-hand column shows where the concept covers each one.</p>
+  <div role="table" aria-label="Survey scores and coverage">
+    <div class="svr hd" role="row"><span>Feature</span><span class="v">Score</span><span class="h3"></span><span class="h4">How the concept covers it</span></div>
+    <div class="svr"><span>Replanning, rerouting</span><span class="v">10</span><div class="tr"><i style="width:100%"></i></div><span class="cv">Fleet management reroutes around blocked aisles; vendor fleets replan locally</span></div>
+    <div class="svr"><span>Door, elevator integration</span><span class="v">10</span><div class="tr"><i style="width:100%"></i></div><span class="cv">Building adapters open doors, call lifts and run airlock cycles</span></div>
+    <div class="svr"><span>AMR support</span><span class="v">8</span><div class="tr"><i style="width:80%"></i></div><span class="cv">Any vendor over VDA 5050, or through an adapter</span></div>
+    <div class="svr"><span>AGV support</span><span class="v">7</span><div class="tr"><i style="width:70%"></i></div><span class="cv">Same interface, VDA 5050</span></div>
+    <div class="svr"><span>Fire alarm integration</span><span class="v">7</span><div class="tr"><i style="width:70%"></i></div><span class="cv">Robots park clear of escape routes; open orders go on hold</span></div>
+    <div class="svr"><span>Manual vehicle support</span><span class="v">5</span><div class="tr"><i style="width:50%"></i></div><span class="cv">Partly: shared-aisle zones and right of way; forklifts aren't tracked</span></div>
+    <div class="svr"><span>Task dispatching</span><span class="v">5</span><div class="tr"><i style="width:50%"></i></div><span class="cv">One transport order format and four priority classes</span></div>
+    <div class="svr"><span>Battery management</span><span class="v">5</span><div class="tr"><i style="width:50%"></i></div><span class="cv">Fleet management assigns by charge; fleets handle charging</span></div>
+    <div class="svr"><span>Parking management</span><span class="v">5</span><div class="tr"><i style="width:50%"></i></div><span class="cv">Named holding points in every area</span></div>
+    <div class="svr"><span>Custom interfaces (APIs)</span><span class="v">4</span><div class="tr"><i style="width:40%"></i></div><span class="cv">One documented transport order and event format</span></div>
+    <div class="svr"><span>VDA 5050 compatibility</span><span class="v">3</span><div class="tr"><i style="width:30%"></i></div><span class="cv">Used under the hood for robot fleets</span></div>
+    <div class="svr"><span>OPC UA compatibility</span><span class="v">3</span><div class="tr"><i style="width:30%"></i></div><span class="cv">Used for equipment and building adapters</span></div>
+    <div class="svr"><span>On-prem deployment</span><span class="v">2</span><div class="tr"><i style="width:20%"></i></div><span class="cv">Backbone, custody record and fleet management run on-prem</span></div>
+    <div class="svr"><span>Private cloud deployment</span><span class="v">1</span><div class="tr"><i style="width:10%"></i></div><span class="cv">Possible for dashboards and the reuse kit, not for control</span></div>
+    <div class="svr"><span>MQTT compatibility</span><span class="v">1</span><div class="tr"><i style="width:10%"></i></div><span class="cv">Backbone transport</span></div>
+    <div class="svr"><span>SaaS deployment</span><span class="v">0</span><div class="tr"><i style="width:0"></i></div><span class="cv">Not used for control</span></div>
+  </div>
+  <div class="wl">
+    <div><b>Easy to learn</b>Three-tap custody app and one flow board</div>
+    <div><b>Existing Omron robots</b>Kept, behind an adapter to their fleet manager</div>
+    <div><b>Cleanroom demarcation</b>Zone matrix; airlock checkpoint 1b</div>
+    <div><b>Analytical instruments</b>Lab orchestrator over SiLA 2 and LADS</div>
+  </div>
+
+  <h3 class="sp">What the research says, and what we took from it</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Source</th><th>Kind</th><th>Finding</th><th>What we took</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://ispe.org/pharmaceutical-engineering/white-papers/pharma-40-plug-produce-architectural-principles" target="_blank" rel="noopener">Pharma 4.0 Plug &amp; Produce architectural principles</a>, ISPE, 2024</td><td>Industry</td><td>Architectural principles for plug and produce, with OPC UA and MTP as building blocks. Legacy equipment joins through a translation layer.</td><td>Each system connects once through an adapter; old systems join the same way.</td></tr>
+      <tr><td><a href="https://ispe.org/pharmaceutical-engineering/ispeak/laboratory-automation-plug-and-play-lapp-framework-case-0" target="_blank" rel="noopener">LAPP framework</a>, ISPE iSpeak</td><td>Industry</td><td>Who owns and qualifies mobile robots in QC labs is still an open question.</td><td>Engineering owns the robots, each area owns its records, and QA owns the custody procedure.</td></tr>
+      <tr><td><a href="https://real.mtak.hu/206360" target="_blank" rel="noopener">LAPP pilot with the mobERT mobile manipulator</a>, Wolf et al., 2024; <a href="https://doi.org/10.1016/j.slast.2024.100168" target="_blank" rel="noopener">LAPP reference architecture</a>, SLAS Technology, 2024</td><td>Paper</td><td>A mobile manipulator was integrated over SiLA 2 for HPLC sample preparation. True plug and play is not yet ensured.</td><td>Handover 2 ends at sample receipt, so the lab can change its own automation without changing its contract with manufacturing.</td></tr>
+      <tr><td><a href="https://www.gs1.org/epcis" target="_blank" rel="noopener">EPCIS 2.0</a>, GS1, also ISO/IEC 19987:2024</td><td>Standard</td><td>Records what, when, where, why and how for each object, in JSON-LD, with sensor data.</td><td>Custody events follow EPCIS 2.0, with site fields for checkpoint, seal and signature.</td></tr>
+      <tr><td><a href="https://www.vda.de/en/press/press-releases/2026/260421_PM_VDA_5050_EN" target="_blank" rel="noopener">VDA 5050 version 3.0</a>, VDA and VDMA, 2026</td><td>Standard</td><td>One open interface between a master control and mixed robot fleets. Version 3 adds a zone concept for free-navigating robots.</td><td>Fleets connect over VDA 5050. Zones mark cleanroom boundaries, forklift aisles and holding points.</td></tr>
+      <tr><td><a href="https://pages.community.sap.com/topics/extended-warehouse-management/warehouse-robotics" target="_blank" rel="noopener">SAP EWM warehouse robotics</a></td><td>Vendor</td><td>EWM can hand warehouse tasks to robot fleet managers, and partners offer VDA 5050 bridges.</td><td>The WMS-to-fleet link exists inside one vendor ecosystem, but not as a neutral standard: recommendation 1.</td></tr>
+      <tr><td><a href="https://ispe.org/pharmaceutical-engineering/ispeak/automated-cross-grade-material-transfer-perspective-part-i" target="_blank" rel="noopener">Automated cross-grade material transfer, part I</a> and <a href="https://ispe.org/pharmaceutical-engineering/ispeak/automated-cross-grade-material-transfer-perspective-part-ii" target="_blank" rel="noopener">part II</a>, ISPE iSpeak</td><td>Industry</td><td>Most mobile robots can't go through validated decontamination. Cleanroom-ready robots exist, and airlock decontamination is the central hurdle.</td><td>A zone matrix per carrier; robots enter Grade D only after a validated airlock cycle. The pilot doesn't depend on it.</td></tr>
+      <tr><td><a href="https://roscon.ros.org/2024/talks/Scaling_Open-RMF_from_a_Test_Bench_%E2%86%92_Lab_%E2%86%92_Controlled_Environment_%E2%86%92_Production.pdf" target="_blank" rel="noopener">Open-RMF, scaling to production</a>, ROSCon 2024; <a href="https://trl-rmf.github.io/website/content/lift-door-integration.html" target="_blank" rel="noopener">lift and door integration</a></td><td>Open-source framework</td><td>Fleets and building devices plug in through separate adapters, so one offline door doesn't block the rest.</td><td>Building adapters are small and independent, one per device.</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/2501.08726" target="_blank" rel="noopener">Task allocation in mobile robot fleets: a review</a>, Meseguer Valenzuela and Blanes Noguera, 2025</td><td>Review</td><td>Surveys central and decentral task assignment across fleets and lists open gaps.</td><td>One queue in fleet management assigns across vendors. Each fleet still plans its own paths.</td></tr>
+      <tr><td><a href="https://www-users.cs.umn.edu/~gini/papers/NunesRAS.pdf" target="_blank" rel="noopener">Task allocation with temporal and ordering constraints</a>, Nunes, McIntire and Gini, 2017</td><td>Paper</td><td>Classifies allocation problems by time windows and precedence.</td><td>Every order carries a time window (needed-by, hold time). A sample order can't start before its sampling step.</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/2406.08333" target="_blank" rel="noopener">Review of AMRs for the warehouse environment</a>, Keith and La, 2024</td><td>Review</td><td>Unlike AGVs, AMRs navigate without installed infrastructure.</td><td>The pilot needs no floor changes. When the layout changes, the map changes.</td></tr>
+      <tr><td><a href="https://simposio.afiscientifica.it/wp-content/uploads/2025/12/Omron-White-Paper-AMR-_20231016.pdf" target="_blank" rel="noopener">Validation of AMRs in the pharmaceutical industry</a>, Omron, 2023</td><td>Vendor white paper</td><td>Many mobile robot uses don't create high-integrity data, so validation can be scaled to risk. Configuration and access still need control.</td><td>Validate the record and the interfaces; qualify the robots for their zones.</td></tr>
+      <tr><td><a href="https://blog.ansi.org/ansi/iso-3691-4-2023-driverless-industrial-trucks/" target="_blank" rel="noopener">ISO 3691-4:2023</a>, driverless industrial trucks</td><td>Standard</td><td>Sets operating zones by how likely people are to be present, and requires each safety requirement to be verified.</td><td>Aisles mapped into zones with right of way for people; the pilot starts with a zone risk assessment.</td></tr>
+      <tr><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1903459/" target="_blank" rel="noopener">LIMS chain of custody</a>, Tomlinson et al., 2006</td><td>Paper</td><td>Electronic custody records can replace paper only with compliant e-signatures and system security.</td><td>Signatures stay in the Part 11-compliant system that owns the step. Paper is only the downtime fallback.</td></tr>
+      <tr><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8659435/" target="_blank" rel="noopener">Digital twin for an AMR operating environment</a>, Sensors, 2021</td><td>Paper</td><td>Testing design assumptions in a digital twin sped up an intralogistics rollout and lowered its cost.</td><td>Weeks 1–2 simulate routes, fleet size and door timings before any robot moves.</td></tr>
+      <tr><td><a href="https://www.scmr.com/article/why-fully-autonomous-warehouses-are-still-out-of-reach-for-most" target="_blank" rel="noopener">Why fully autonomous warehouses are still out of reach</a>, Supply Chain Management Review</td><td>Trade</td><td>People shift to supervising robots and handling exceptions. Missing fallback modes are a common failure.</td><td>A flow controller on every shift, and a person can always take over as carrier.</td></tr>
+      <tr><td><a href="https://hivemq.com/resources/smart-manufacturing-using-isa95-mqtt-sparkplug-and-uns" target="_blank" rel="noopener">ISA-95 and the Unified Namespace</a>, HiveMQ</td><td>Vendor</td><td>MQTT topic trees can follow ISA-95 levels such as site, area and line.</td><td>Backbone topics such as site/warehouse/custody/1a.</td></tr>
+      <tr><td><a href="https://ifactoryapp.com/article/pharma-warehouse-management-gmp-guide" target="_blank" rel="noopener">GMP pharma warehouse management</a>, practical guide</td><td>Vendor</td><td>Quarantine before release, automatic holds, FEFO, and release recorded with a reason.</td><td>The warehouse rules above, with status checked again at dispatch.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p class="mut">Built from the hackathon challenge brief and its background material (the interfleet layer model, the fleet-manager survey, the seven-level lab workflow hierarchy, the SiLA and LAPP standards landscape, and QC method execution), together with the sources listed above. Example IDs, times, durations and targets are proposals to discuss, not measured site data.</p>
+</div></footer>
+
+<script>
+{
+const fig=document.getElementById('route'),s=document.getElementById('rs');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S=[
+ {id:'1a',h:'1',n:'Release',d:'dispatch dock',t:.20,up:0},
+ {id:'1b',h:'1',n:'Airlock',d:'automated cycle',t:.30,up:1},
+ {id:'1c',h:'1',n:'Accept',d:'line or machine',t:.41,up:0},
+ {id:'2a',h:'2',n:'Release',d:'sample point',t:.57,up:1},
+ {id:'2b',h:'2',n:'Accept',d:'at-line or QC lab',t:.75,up:0},
+ {id:'3',h:'3',n:'Approve',d:'result in LIMS',dv:'result to MES, QA, WMS',t:.915,up:0}
+];
+const Z=[
+ {k:'wh',n:'Warehouse',d:'Pick, kit and stage',sys:'WMS',a:0,b:.30},
+ {k:'mfg',n:'Manufacturing',d:'Supply the line, take samples',sys:'MES / eBR',a:.30,b:.665},
+ {k:'qc',n:'QC lab',d:'Test and report',sys:'LIMS',a:.665,b:1}
+];
+let steps=[],total=0,act=-2,bot=null,lastW=0;
+const defs='<defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahp"/></marker></defs>';
+const chipW=t=>Math.round(t.length*7.6+26);
+const stG=(p,i)=>`<g class="st" data-h="${p.h}" data-i="${i}" tabindex="0" role="button" aria-label="Checkpoint ${p.id}, ${p.n}, ${p.d}. Open handover ${p.h}"><circle class="ring" cx="${p.x}" cy="${p.y}" r="25"/><circle class="c" cx="${p.x}" cy="${p.y}" r="16"/><text class="sid" x="${p.x}" y="${p.y+4.5}" text-anchor="middle">${p.id}</text></g>`;
+const botG='<g id="bot" aria-hidden="true" style="pointer-events:none"><rect class="bp" x="-9" y="-20" width="18" height="10" rx="2"/><rect class="bb" x="-17" y="-11" width="34" height="22" rx="6"/><circle class="bp" cx="10" cy="0" r="3"/></g>';
+const draw=()=>{
+ const W=Math.round(fig.clientWidth); if(!W) return;
+ const vert=W<640; let o=defs,H,start;
+ if(!vert){
+  H=420; const ZB=H-86, ry=Math.round(ZB*.6), x=t=>Math.round(t*W);
+  Z.forEach(z=>{z.x0=x(z.a);z.cw=chipW(z.sys);z.cx=z.x0+18+z.cw/2;
+   o+=`<rect class="z ${z.k}" x="${z.x0}" y="0" width="${x(z.b)-z.x0}" height="${ZB}"/><text class="zn" x="${z.x0+18}" y="32">${z.n}</text><text class="zs" x="${z.x0+18}" y="52">${z.d}</text><rect class="chip" x="${z.x0+18}" y="64" width="${z.cw}" height="26" rx="13"/><text class="chipt" x="${z.cx}" y="81.5" text-anchor="middle">${z.sys}</text>`;});
+  S.forEach(p=>{p.x=x(p.t);p.y=ry});
+  start=[x(.035),ry];
+  const lt=W>=900?'every checkpoint publishes a custody event, signed in the system that owns the step':'one custody event per checkpoint';
+  o+=`<rect class="led" x="0" y="${ZB+14}" width="${W}" height="${H-ZB-26}"/><text class="ledt" x="18" y="${ZB+48}"><tspan class="b">Shared event backbone</tspan><tspan dx="10">${lt}</tspan></text>`;
+  o+=`<rect class="lock" x="${S[1].x-26}" y="${ry-36}" width="52" height="72" rx="4"/>`;
+  o+=`<path class="road" d="M${start[0]} ${ry}H${S[2].x}"/><path class="road" d="M${S[3].x} ${ry}H${S[4].x}"/><path class="inner" d="M${S[2].x+18} ${ry}H${S[3].x-18}M${S[4].x+18} ${ry}H${S[5].x-18}"/>`;
+  o+=`<text class="rl" x="${Math.round((start[0]+S[0].x)/2)}" y="${ry+4.5}" text-anchor="middle">materials</text><text class="rl" x="${Math.round((S[3].x+S[4].x)/2)}" y="${ry+4.5}" text-anchor="middle">sample</text>`;
+  S.forEach((p,i)=>{
+   const hw=Math.max(p.n.length*8.4,p.d.length*7.1)/2+4, lx=Math.round(Math.min(Math.max(p.x,hw+6),W-hw-6));
+   const y1=p.up?ry-58:ry+46, y2=p.up?ry-41:ry+63, dy=p.up?(i===1?ry+38:ry+20):ry+72;
+   o+=`<text class="sl" x="${lx}" y="${y1}" text-anchor="middle">${p.n}</text><text class="ss" x="${lx}" y="${y2}" text-anchor="middle">${p.d}</text><path class="drop" d="M${p.x} ${dy}V${ZB+8}"/><rect class="notch" data-i="${i}" x="${p.x-11}" y="${ZB+8}" width="22" height="12" rx="2"/>`;
+  });
+  const m=Z[1],w=Z[0],x3=S[5].x;
+  o+=`<path class="loop" d="M${x3} ${ry-18}V112H${Math.round(m.cx)}V94" marker-end="url(#ah1)"/><text class="lt" x="${Math.round((m.cx+x3)/2)}" y="106" text-anchor="middle">result to eBR and QA</text>`;
+  o+=`<path class="loop" d="M${m.x0+14} 77H${w.x0+18+w.cw+6}" marker-end="url(#ah1)"/><text class="lt" x="${Math.round((m.x0+18+w.x0+18+w.cw)/2)}" y="70" text-anchor="middle">lot status</text>`;
+ } else {
+  H=700; const zr=[[0,176],[176,470],[470,700]], rx=72, X0=34, ys=[136,300,362,424,592,654];
+  Z.forEach((z,k)=>{const y0=zr[k][0],y1=zr[k][1];z.cw=chipW(z.sys);
+   o+=`<rect class="z ${z.k}" x="${X0}" y="${y0}" width="${W-X0}" height="${y1-y0}"/><text class="zn" x="104" y="${y0+30}">${z.n}</text><text class="zs" x="104" y="${y0+50}">${z.d}</text><rect class="chip" x="104" y="${y0+62}" width="${z.cw}" height="26" rx="13"/><text class="chipt" x="${104+z.cw/2}" y="${y0+79.5}" text-anchor="middle">${z.sys}</text>`;});
+  S.forEach((p,i)=>{p.x=rx;p.y=ys[i]});
+  start=[rx,104];
+  o+=`<rect class="led" x="0" y="0" width="${X0-6}" height="${H}"/><text class="ledt" transform="translate(${X0-11} ${H-18}) rotate(-90)"><tspan class="b">Shared event backbone</tspan><tspan dx="8">one custody event per checkpoint</tspan></text>`;
+  o+=`<rect class="lock" x="${rx-28}" y="${S[1].y-32}" width="56" height="64" rx="4"/>`;
+  o+=`<path class="road" d="M${rx} ${start[1]}V${S[2].y}"/><path class="road" d="M${rx} ${S[3].y}V${S[4].y}"/><path class="inner" d="M${rx} ${S[2].y+18}V${S[3].y-18}M${rx} ${S[4].y+18}V${S[5].y-18}"/>`;
+  o+=`<text class="rl" transform="translate(${rx+4.5} 218) rotate(-90)" text-anchor="middle">materials</text><text class="rl" transform="translate(${rx+4.5} 508) rotate(-90)" text-anchor="middle">sample</text>`;
+  S.forEach((p,i)=>{
+   o+=`<text class="sl" x="104" y="${p.y-2}">${p.n}</text><text class="ss" x="104" y="${p.y+15}">${p.dv||p.d}</text><path class="drop" d="M${rx-17} ${p.y}H${X0+2}"/><rect class="notch" data-i="${i}" x="${X0-10}" y="${p.y-6}" width="14" height="12" rx="2"/>`;
+  });
+ }
+ const P=i=>[S[i].x,S[i].y];
+ steps=[{m:[start,P(0)],d:1.4},{h:0,d:1},{m:[P(0),P(1)],d:1.2},{h:1,d:1},{m:[P(1),P(2)],d:1.2},{h:2,d:1},{f:P(2),d:.5},{h:3,d:1},{m:[P(3),P(4)],d:1.6},{h:4,d:1},{h:5,d:1.4,x:1},{d:.7,x:1}];
+ total=steps.reduce((a,b)=>a+b.d,0);
+ o+=S.map(stG).join('')+botG;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ s.innerHTML=o;
+ fig.style.height=H+'px';
+ bot=s.querySelector('#bot'); act=-2; lastW=W;
+ if(reduce){const a=P(3),b=P(4);bot.setAttribute('transform',`translate(${(a[0]+b[0])/2} ${(a[1]+b[1])/2})`)}
+ else{bot.setAttribute('transform',`translate(${start[0]} ${start[1]})`)}
+};
+const frame=ts=>{
+ if(bot&&total){
+  let t=(ts/1000)%total,k=0;
+  while(k<steps.length-1&&t>steps[k].d){t-=steps[k].d;k++}
+  const st=steps[k];let p=null,op=1,h=-1;
+  if(st.m){const e=Math.min(t/st.d,1),q=e<.5?2*e*e:1-((2-2*e)**2)/2;p=[st.m[0][0]+(st.m[1][0]-st.m[0][0])*q,st.m[0][1]+(st.m[1][1]-st.m[0][1])*q]}
+  else if(st.f){p=st.f;op=Math.max(0,1-t/st.d)}
+  else if(st.h!=null){h=st.h;p=[S[h].x,S[h].y];if(st.x)op=0}
+  else{op=0}
+  if(p)bot.setAttribute('transform',`translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})`);
+  bot.style.opacity=op;
+  if(h!==act){act=h;s.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));if(h>=0)s.querySelectorAll(`[data-i="${h}"]`).forEach(e=>e.classList.add('on'))}
+ }
+ requestAnimationFrame(frame);
+};
+const go=h=>{const el=document.getElementById('h'+h);if(!el)return;el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800)};
+s.addEventListener('click',e=>{const g=e.target.closest('.st');if(g)go(g.dataset.h)});
+s.addEventListener('keydown',e=>{const g=e.target.closest('.st');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.h)}});
+const ro=new ResizeObserver(()=>{if(Math.round(fig.clientWidth)!==lastW)draw()});
+ro.observe(fig);
+draw();
+if(!reduce)requestAnimationFrame(frame);
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{
+ const c=document.getElementById(b.dataset.c),done=m=>{b.textContent=m;setTimeout(()=>{b.textContent='Copy'},1600)};
+ try{navigator.clipboard.writeText(c.textContent).then(()=>done('Copied'),()=>done('Select and copy'))}catch(err){done('Select and copy')}
+}));
+}
+</script>
+</body>
+</html>

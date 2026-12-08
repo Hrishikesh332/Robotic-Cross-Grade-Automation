@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+/* Light only. One accent (blue). Status: green done, amber waiting on a person,
+   red exception, violet in transfer. Four quiet area tints for the story pages. */
+:root {
+  --bg: #ffffff;
+  --surface: #f7f8fa;
+  --surface-2: #eef0f4;
+  --ink: #0f172a;
+  --muted: #475569;
+  --faint: #94a3b8;
+  --line: #e6e8ec;
+  --accent: #2563eb;
+  --accent-soft: #eff4ff;
+  --ok: #15803d;
+  --ok-soft: #ecfdf3;
+  --warn: #b45309;
+  --warn-soft: #fff7e6;
+  --alert: #dc2626;
+  --alert-soft: #fef2f2;
+  --transfer: #7c3aed;
+  --transfer-soft: #f5f3ff;
+  --wh: #f1efe9;
+  --wh-dot: #a39d8f;
+  --mfg: #e8f6ef;
+  --mfg-dot: #16a34a;
+  --qc: #fcedf1;
+  --qc-dot: #e0718f;
+  --qa: #eaf0f8;
+  --qa-dot: #6b8bb5;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-alert: var(--alert);
+  --color-alert-soft: var(--alert-soft);
+  --color-surface-2: var(--surface-2);
+  --color-faint: var(--faint);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-transfer: var(--transfer);
+  --color-transfer-soft: var(--transfer-soft);
+  --color-wh: var(--wh);
+  --color-wh-dot: var(--wh-dot);
+  --color-mfg: var(--mfg);
+  --color-mfg-dot: var(--mfg-dot);
+  --color-qc: var(--qc);
+  --color-qc-dot: var(--qc-dot);
+  --color-qa: var(--qa);
+  --color-qa-dot: var(--qa-dot);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: light;
+  scroll-padding-top: 80px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Shared SVG diagram styles (swimlane, architecture). */
+.dg {
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.dg .lane-wh { fill: var(--wh); }
+.dg .lane-mfg { fill: var(--mfg); }
+.dg .lane-qc { fill: var(--qc); }
+.dg .lane-qa { fill: var(--qa); }
+.dg .ln { font-size: 15px; font-weight: 600; fill: currentColor; }
+.dg .ls { font-size: 12px; fill: var(--muted); }
+.dg .bx { fill: var(--bg); stroke: var(--line); stroke-width: 1.25; }
+.dg .bx-new { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
+.dg .bt { font-size: 13px; font-weight: 600; fill: currentColor; }
+.dg .bs { font-size: 11px; fill: var(--muted); }
+.dg .ar { stroke: var(--muted); stroke-width: 1.25; fill: none; }
+.dg .da { stroke: var(--muted); stroke-width: 1.25; fill: none; stroke-dasharray: 4 4; }
+.dg .road { stroke: var(--ink); stroke-width: 6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.dg .al { font-size: 11px; font-weight: 500; fill: var(--muted); }
+.dg .ah { fill: var(--muted); }
+.dg .ah-ink { fill: var(--ink); }
+.dg .who { font-size: 11px; font-weight: 500; fill: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.dg .lbg { fill: var(--bg); }
+.dg .layer { fill: var(--surface); }
+.dg .bx-leg { fill: var(--bg); stroke: var(--muted); stroke-width: 1.25; stroke-dasharray: 5 4; }
+.dg .alab { font-size: 11px; font-weight: 600; fill: currentColor; }
+.dg .bus { fill: var(--ink); }
+.dg .bust { font-size: 13px; fill: var(--bg); }
+.dg .bust-b { font-weight: 700; }
+.dg .gb { fill: var(--alert); }
+.dg .gbt { font-size: 11px; font-weight: 700; fill: #fff; }
+.dg .gtx { font-size: 11.5px; font-weight: 600; fill: var(--alert); }
+.dg .gapl { stroke: var(--alert); stroke-width: 2; stroke-dasharray: 5 4; fill: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dash {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgb(37 99 235 / 0.35); }
+  100% { box-shadow: 0 0 0 10px rgb(37 99 235 / 0); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-toast { animation: toast-in 180ms ease-out both; }
+.anim-rise { animation: rise 320ms ease-out both; }
+.anim-pulse { animation: pulse-ring 1.6s ease-out infinite; }
+.edge-live { stroke-dasharray: 6 6; animation: dash 0.6s linear infinite; }
+.tnum { font-variant-numeric: tabular-nums; }

@@ -1,0 +1,45 @@
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# Logs
+*.log
+
+# Node / Next.js (web/.gitignore adds the rest)
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Simulation: local databases
+sim/data/
+*.db
+*.db-shm
+*.db-wal
+
+# Simulation: generated files
+sim/out/
+sim/scene_out.xml
+sim/assets/yumi_lowpoly/
+
+# Third-party clones (see sim/README.md)
+sim/menagerie/
+sim/assets/yumi_src/
+
+# Backup of the nested create-next-app repository
+web/.git.create-next-app.bak/
