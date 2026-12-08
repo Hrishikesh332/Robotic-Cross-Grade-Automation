@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from . import Layer, iso
-from .backbone import cart_epc, sample_epc
+from .backbone import GS1, cart_epc, sample_epc, sgln, tote_epc
 from .erp import INSP_LOT, LOTS, ORDER, PMR, items
+from sitedata import lot_facts
 
 TO_MOMA, TO_STERI, TO_SAMPLE = "TO-004181", "TO-004182", "TO-004183"
 
@@ -13,9 +14,12 @@ class WMS(Layer):
 
     def c04_task(self):
         self.send("C04", {"warehouseTasks": [
-            {"WT": "WT-7781", "product": "M-10442", "batch": "L2311-07", "qty": 25, "uom": "kg", "srcBin": "KDX-T14-A", "dstBin": "CART-W-07"},
-            {"WT": "WT-7782", "product": "M-20817", "batch": "L2402-11", "qty": 1.2, "uom": "kg", "srcBin": "KDX-T14-B", "dstBin": "CART-W-07"}],
-            "warehouse": "W001", "pmr": PMR, "strategy": "FEFO"}, "site/warehouse/ewm/mfs/warehouse-task")
+            {"WT": "WT-7781", "product": "M-10458", "batch": "L2410-05", "qty": 0.1, "uom": "kg", "hu": "HU-24117-01", "container": "KC-40", "grossKg": 0.175,
+             "srcBin": "KDX-T14-A", "dstBin": "CART-W-07/slot1", **lot_facts("L2410-05")},
+            {"WT": "WT-7782", "product": "M-20817", "batch": "L2402-11", "qty": 0.15, "uom": "kg", "hu": "HU-24117-02", "container": "KC-40", "grossKg": 0.225,
+             "srcBin": "KDX-T14-B", "dstBin": "CART-W-07/slot2", **lot_facts("L2402-11")}],
+            "warehouse": "W001", "pmr": PMR, "strategy": "FEFO",
+            "carrierRule": "KC-40, gross ≤ 0.45 kg per item: YuMi MoMa"}, "site/warehouse/ewm/mfs/warehouse-task")
 
     def c08_pick(self):
         self.send("C08", {"taskId": "WT-7781/7782", "type": "PICK", "location": "KDX", "items": 2, "cart": "CART-W-07",
@@ -64,4 +68,28 @@ class WMS(Layer):
         self.bus.custody("Q1", ev)
 
     def a11_goods_movement(self, erp):
-        self.send("A11", erp.a11_payload(), "site/warehouse/ewm/goods-movement")
+        p = erp.a11_payload()
+        summary = None if len(p["postings"]) > 1 else \
+            "Mvt 344 (no 313 to reverse, hold before 1a): L2402-11 to blocked stock, L2410-05 stays in SLoc 1000"
+        self.send("A11", p, "site/warehouse/ewm/goods-movement", summary)
+
+    # ---------------------------------------------------------------- in the warehouse at the same time: LD-90 restock
+    def w6_tote_relocated(self, backbone):
+        """EWM confirmed WT-7790: the tote's move goes on the backbone too, so the lot's trail has no gap.
+        Not a custody hand-over (nobody signs; it stays in the warehouse's hands), so its checkpoint is WH."""
+        ev = backbone.object_event(
+            "stocking", "in_progress", "WH-SAMP", lots=[], epcs=[tote_epc("TOTE-0412")],
+            extra={"quantityList": [{"epcClass": f"urn:epc:class:lgtin:{GS1}.030210.KC40-2609", "quantity": 50, "uom": "H87"}],
+                   "sourceList": [{"type": "location", "source": sgln("WH-P1")}],
+                   "destinationList": [{"type": "location", "destination": sgln("WH-SAMP")}],
+                   "site:warehouseTask": "WT-7790", "site:resource": "LD90-1", "site:checkpoint": "WH"})
+        self.send("W6", ev, "site/backbone/epcis/events")
+        self.bus.custody("WH", ev)
+
+    def w1_replenish(self):
+        self.send("W1", {"warehouseTasks": [
+            {"WT": "WT-7790", "process": "Replenishment", "product": "M-30210", "batch": "KC40-2609", "qty": 50, "uom": "pc",
+             "hu": "TOTE-0412", "srcBin": "WH-P1", "dstBin": "WH-SAMP", "stockType": "unrestricted", **lot_facts("KC40-2609")}],
+            "warehouse": "W001", "trigger": "WH-SAMP below its KC-40 minimum for kit 3 of 3 of order 24-117",
+            "carrierRule": "Tote, gross ≤ 90 kg, warehouse only: Omron LD-90",
+            "posting": "Bin to bin inside storage location 1000: no ERP posting"}, "site/warehouse/ewm/transport-order")

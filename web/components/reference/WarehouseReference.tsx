@@ -13,7 +13,7 @@ export function WarehouseReference() {
       </p>
 
       <section aria-label="Equipment" className="pb-14">
-        <ul className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
           {EQUIPMENT.map((e) => (
             <li key={e.name} className="bg-bg p-5">
               <p className="text-xs font-medium text-muted">{e.name}</p>
@@ -26,7 +26,7 @@ export function WarehouseReference() {
 
       <Section
         title="The layer stack, and every connection in it"
-        intro="ERP (SAP S/4HANA) talks to the warehouse only through WMS (SAP EWM), and to manufacturing and QC only through MES and LIMS with QM, in both directions. Below WMS, the WCS drives the Kardex; fleet management drives the YuMi MoMa and the Sterimove over VDA 5050, two vendors in one fleet; the airlock PLC answers over OPC UA. Select a connection to see its message, standard and owner."
+        intro="ERP (SAP S/4HANA) talks to the warehouse only through WMS (SAP EWM), and to manufacturing and QC only through MES and LIMS with QM, in both directions. Below WMS, the WCS drives the Kardex; fleet management drives the YuMi MoMa, the Omron LD-90 and the Sterimove over VDA 5050, three vendors in one fleet; the airlock PLC answers over OPC UA. Select a connection to see its message, standard and owner."
       >
         <WarehouseLayers />
       </Section>

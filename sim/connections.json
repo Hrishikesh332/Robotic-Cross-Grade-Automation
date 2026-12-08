@@ -61,7 +61,13 @@
       "S21",
       "S22",
       "C35",
-      "C36"
+      "C36",
+      "W1",
+      "W2",
+      "W3",
+      "W4",
+      "W5",
+      "W6"
     ],
     "exceptionA": [
       "A1",
@@ -137,6 +143,11 @@
     {
       "step": "B",
       "title": "Exception B: airlock spray-cycle fault"
+    },
+    {
+      "step": "W",
+      "title": "In the warehouse at the same time: the LD-90 restocks the dispensing booth",
+      "brief": "Not one of the brief's eight steps. Ordinary warehouse logistics shares the fleet manager with the delivery: EWM replenishes the dispensing booth WH-SAMP with KC-40 kit containers for kit 3 of 3, and an Omron LD-90 carries the tote in the west aisle."
     }
   ],
   "connections": [
@@ -178,7 +189,7 @@
       "kind": "MaterialRequest",
       "standard": "ISA-95 (B2MML)",
       "trigger": "Staging step 2 of 3 due",
-      "summary": "Staging call-off against PMR 24117: kit 2 of 3, M-10442 25 kg, M-20817 1.2 kg to PSA-L2, needed by 14:00"
+      "summary": "Staging call-off against PMR 24117: kit 2 of 3, M-10458 0.10 kg, M-20817 0.15 kg (two KC-40) to PSA-L2, needed by 14:00"
     },
     {
       "id": "C04",
@@ -188,7 +199,7 @@
       "kind": "WarehouseTask",
       "standard": "SAP standard connection",
       "trigger": "EWM allocates released lots by FEFO",
-      "summary": "Warehouse task: present L2311-07 and L2402-11 from the Kardex"
+      "summary": "Warehouse task: present L2410-05 and L2402-11 from the Kardex"
     },
     {
       "id": "C05",
@@ -298,7 +309,7 @@
       "kind": "GoodsMovement",
       "standard": "SAP standard connection",
       "trigger": "1a signed",
-      "summary": "Material doc 4900012871, mvt 313: M-10442 25 kg, M-20817 1.2 kg out of SLoc 1000, in transfer to 1100"
+      "summary": "Material doc 4900012871, mvt 313: M-10458 0.10 kg, M-20817 0.15 kg out of SLoc 1000, in transfer to 1100"
     },
     {
       "id": "C16",
@@ -708,7 +719,7 @@
       "kind": "ProductionPerformance",
       "standard": "ISA-95 (B2MML)",
       "trigger": "Result received",
-      "summary": "Phase confirmation on 24-117 with goods issue 261 of L2311-07 and L2402-11"
+      "summary": "Phase confirmation on 24-117 with goods issue 261 of L2410-05 and L2402-11"
     },
     {
       "id": "C35",
@@ -899,6 +910,66 @@
       "standard": "Internal",
       "trigger": "Cycle had to repeat",
       "summary": "Deviation draft: airlock cycle repeated after fault"
+    },
+    {
+      "id": "W1",
+      "step": "W",
+      "from": "WMS",
+      "to": "Fleet",
+      "kind": "TransportOrder",
+      "standard": "Transport order (JSON)",
+      "trigger": "EWM sees WH-SAMP below its KC-40 minimum for the next kit",
+      "summary": "Replenishment WT-7790: tote TOTE-0412 with 50 KC-40 (lot KC40-2609, released) from WH-P1 to the dispensing booth WH-SAMP"
+    },
+    {
+      "id": "W2",
+      "step": "W",
+      "from": "Fleet",
+      "to": "Robots",
+      "kind": "Order",
+      "standard": "VDA 5050",
+      "trigger": "Fleet manager assigns the task to the LD-90, the third vendor in the same queue",
+      "summary": "Order WT-7790 to LD90-1 (Omron): CH-L, pick TOTE-0412 at WH-P1, drop at the WH-SAMP hatch, back to CH-L. West aisle only: no node shared with the MoMa"
+    },
+    {
+      "id": "W3",
+      "step": "W",
+      "from": "Robots",
+      "to": "Fleet",
+      "kind": "State",
+      "standard": "VDA 5050",
+      "trigger": "Roller transfer at the WH-P1 pick face finished",
+      "summary": "LD90-1: TOTE-0412 loaded at WH-P1 (4.6 kg on the roller top)"
+    },
+    {
+      "id": "W4",
+      "step": "W",
+      "from": "Robots",
+      "to": "Fleet",
+      "kind": "State",
+      "standard": "VDA 5050",
+      "trigger": "Roller transfer into the booth hatch finished",
+      "summary": "LD90-1: TOTE-0412 handed into the WH-SAMP hatch; action drop-tote FINISHED"
+    },
+    {
+      "id": "W5",
+      "step": "W",
+      "from": "Fleet",
+      "to": "WMS",
+      "kind": "TaskConfirmed",
+      "standard": "Transport order (JSON)",
+      "trigger": "Fleet manager closes the task",
+      "summary": "WT-7790 confirmed: TOTE-0412 at WH-SAMP. Bin to bin inside storage location 1000, so EWM posts nothing to ERP"
+    },
+    {
+      "id": "W6",
+      "step": "W",
+      "from": "WMS",
+      "to": "Backbone",
+      "kind": "ObjectEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "EWM confirms WT-7790",
+      "summary": "stocking event: TOTE-0412 with 50 KC-40 of lot KC40-2609 moved from WH-P1 to WH-SAMP by LD90-1"
     }
   ]
 }

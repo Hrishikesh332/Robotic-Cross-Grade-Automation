@@ -60,9 +60,21 @@ def test_store():
         payload = json.loads(one(db, "SELECT payload FROM messages WHERE run_id = ? AND conn = 'C04'", (rid,))[0])
         check(payload["warehouseTasks"][0]["WT"] == "WT-7781", f"{kind}: full payload kept")
         wts = col(db, "SELECT wt || ':' || batch FROM warehouse_tasks WHERE run_id = ? ORDER BY rowid", (rid,))
-        check(wts == ["WT-7781:L2311-07", "WT-7782:L2402-11"], f"{kind}: warehouse tasks {wts}")
+        check(wts == ["WT-7781:L2410-05", "WT-7782:L2402-11", "WT-7790:KC40-2609"], f"{kind}: warehouse tasks {wts}")
+        # the warehouse in depth: the LD-90 restock is in the record like everything else
+        wt_conn = one(db, "SELECT conn, src_bin, dst_bin, qty FROM warehouse_tasks WHERE run_id = ? AND wt = 'WT-7790'", (rid,))
+        check(wt_conn == ("W1", "WH-P1", "WH-SAMP", 50), f"{kind}: WT-7790 row {wt_conn}")
+        to = col(db, "SELECT status FROM transport_orders WHERE run_id = ? AND order_id = 'WT-7790' ORDER BY rowid", (rid,))
+        check(to[:3] == ["RELEASED", "IN_TRANSIT", "DELIVERED"], f"{kind}: WT-7790 order history {to}")
+        ld = col(db, "SELECT state FROM equipment_events WHERE run_id = ? AND equipment_id = 'LD90-1' ORDER BY rowid", (rid,))
+        check({"LOADING", "UNLOADING", "CHARGING"} <= set(ld), f"{kind}: LD90-1 states {ld}")
+        ld_tele = one(db, "SELECT count(*) FROM telemetry WHERE run_id = ? AND robot_id = 'LD90-1'", (rid,))[0]
+        check(ld_tele > 20, f"{kind}: LD90-1 telemetry {ld_tele}")
+        wh = one(db, "SELECT biz_step, read_point, event FROM custody_events WHERE run_id = ? AND checkpoint = 'WH'", (rid,))
+        check(wh and wh[0] == "stocking" and wh[1].endswith("WHSAMP") and "KC40-2609" in wh[2] and "TOTE-0412" in wh[2],
+              f"{kind}: tote EPCIS event {wh}")
         tele = one(db, "SELECT count(*), count(DISTINCT robot_id) FROM telemetry WHERE run_id = ?", (rid,))
-        check(tele[0] > 50 and tele[1] == 2, f"{kind}: telemetry {tele}")
+        check(tele[0] > 50 and tele[1] == 3, f"{kind}: telemetry {tele}")
         kdx = col(db, "SELECT state FROM equipment_events WHERE run_id = ? AND equipment_id = 'KARDEX-1' ORDER BY rowid", (rid,))
         check("TRAY_PRESENTED" in kdx, f"{kind}: Kardex states {kdx}")
         phases = col(db, "SELECT phase FROM phases WHERE run_id = ? ORDER BY rowid", (rid,))
@@ -70,12 +82,13 @@ def test_store():
         mvts = col(db, "SELECT mvt FROM erp_material_docs WHERE run_id = ? ORDER BY t, doc", (rid,))
         stock = {b: (s, ty) for b, s, ty in db.execute(
             "SELECT batch, sloc, stock_type FROM v_stock_now WHERE run_id = ?", (rid,)).fetchall()}
-        custody = col(db, "SELECT checkpoint || ':' || coalesce(signed_by, '-') FROM custody_events WHERE run_id = ? ORDER BY seq", (rid,))
+        custody = col(db, "SELECT checkpoint || ':' || coalesce(signed_by, '-') FROM custody_events "
+                          "WHERE run_id = ? AND checkpoint <> 'WH' ORDER BY seq", (rid,))   # WH: warehouse-internal move, no hand-over
         acts = col(db, "SELECT cmd || ' ' || coalesce(checkpoint, '') FROM actions WHERE run_id = ? ORDER BY id", (rid,))
         order = col(db, "SELECT status FROM erp_status WHERE run_id = ? AND object_type = 'ProcessOrder' ORDER BY rowid", (rid,))
         if kind in ("normal", "B"):
             check(mvts == ["313", "315", "261"], f"{kind}: movements {mvts}")
-            check(stock == {"L2311-07": ("24-117", "consumed"), "L2402-11": ("24-117", "consumed")}, f"{kind}: stock {stock}")
+            check(stock == {"L2410-05": ("24-117", "consumed"), "L2402-11": ("24-117", "consumed")}, f"{kind}: stock {stock}")
             check(order == ["CRTD", "REL", "PCNF"], f"{kind}: order status history {order}")
             check(custody[0] == "1a:wh-op-017", f"{kind}: custody starts with 1a signed by wh-op-017: {custody[:2]}")
             check({c.split(':')[0] for c in custody} >= {"1a", "1b", "1c", "2a", "2b", "3"}, f"{kind}: custody chain {custody}")
@@ -93,7 +106,7 @@ def test_store():
             check(any("FAULT" in s.upper() for s in al), f"B: airlock fault recorded {al}")
         if kind == "A":
             check(mvts == ["313", "314", "344"], f"A: movements {mvts}")
-            check(stock == {"L2311-07": ("1000", "unrestricted"), "L2402-11": ("1000", "blocked")}, f"A: stock {stock}")
+            check(stock == {"L2410-05": ("1000", "unrestricted"), "L2402-11": ("1000", "blocked")}, f"A: stock {stock}")
             batch = col(db, "SELECT status FROM erp_status WHERE run_id = ? AND object_id = 'L2402-11' ORDER BY rowid", (rid,))
             check(batch == ["unrestricted", "restricted"], f"A: batch history {batch}")
             check(any(c.startswith("Q1:") for c in custody), f"A: Q1 custody {custody}")
@@ -108,8 +121,10 @@ def test_store():
     st = Store(path)
     tr = st.lot_trace("L2402-11")
     check(len(tr["warehouseTasks"]) == 5 and any(s["stock_type"] == "blocked" for s in tr["stock"]), "lot trace")
+    kc = st.lot_trace("KC40-2609")
+    check(len(kc["warehouseTasks"]) == 5 and all(w["dst_bin"] == "WH-SAMP" for w in kc["warehouseTasks"]), f"KC40 lot trace {kc['warehouseTasks']}")
     rec = st.run_record(results["normal"][0])
-    check(rec["run"]["outcome"] == "delivered" and len(rec["messages"]) == 59 and rec["messages"][0]["payload"], "run_record")
+    check(rec["run"]["outcome"] == "delivered" and len(rec["messages"]) == 65 and rec["messages"][0]["payload"], "run_record")
     st.close()
     out.append(f"aborted run: outcome {runs[-1][1]}  PASS")
     out.append(f"lot trace L2402-11: {len(tr['stock'])} stock records over {len({s['run_id'] for s in tr['stock']})} runs  PASS")

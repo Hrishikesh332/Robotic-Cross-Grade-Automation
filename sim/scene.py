@@ -1,4 +1,4 @@
-"""Builds the MJCF scene: warehouse (CNC) -> airlock MAL-2 -> Grade D -> Line 2.
+"""Builds the MJCF scene: warehouse (CNC) -> airlock MAL-2 -> Grade D -> Line 2 -> at-line QC lab.
 
 Real equipment from the hackathon deck (slide 59):
   * Kardex Remstar vertical lift module (modelled to typical VLM proportions)
@@ -6,6 +6,10 @@ Real equipment from the hackathon deck (slide 59):
     on a column on a differential-drive base: the "mobile YuMi"
   * automated airlock with interlocked doors, transfer carriage, spray and wipe
   * Staubli Sterimove cleanroom AMR (published footprint 804 x 701 x 575 mm)
+  * Omron LD-90 warehouse AMR with a roller top (published footprint 699 x 500 x 383 mm)
+
+The warehouse hall, its stock (every lot in site_data.json at its location) and the LD-90 are
+built in warehouse.py.
 
 Run `python scene.py` to write scene_out.xml for inspection.
 """
@@ -17,13 +21,15 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
+import warehouse
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 YUMI_DIR = os.path.join(HERE, "assets", "yumi_src", "yumi_description")
 YUMI_MESH = os.path.join(YUMI_DIR, "meshes")
 
 # ---------------------------------------------------------------- layout (m)
-# x runs with the flow: warehouse (0..9), airlock (9..12), Grade D (12..23)
-WH_X = (-1.0, 9.0)
+# x runs with the flow: warehouse (-11..9, storage hall in the west), airlock (9..12), Grade D (12..23)
+WH_X = (warehouse.WEST_X, 9.0)
 AL_X = (9.0, 12.0)
 D_X = (12.0, 23.0)
 Y_SPAN = (-4.5, 5.0)
@@ -37,8 +43,8 @@ TRAY_HIGH_Z = 2.35                                       # tray storage height
 TRAY_SIZE = (1.0, 0.6)
 
 SURF_Z = 0.95          # common working height for tray, cart shelf, carriage, clean cart
-ITEM = (0.04, 0.10, 0.09)    # item box (gripping width x, length y, height z)
-BAG = (0.046, 0.112, 0.098)  # outer layer around the item
+ITEM = (0.04, 0.10, 0.09)    # KC-40 kit container (gripping width x, length y, height z), inside the 50 mm YuMi stroke
+BAG = (0.046, 0.112, 0.098)  # outer bag around the container, removed in the airlock
 
 # named poses: (x, y, yaw)
 POSES = {
@@ -52,6 +58,7 @@ POSES = {
     "L2": (17.2, 1.55, 0.0),
     "L2-S": (18.6, 1.85, math.pi / 2),     # sample hand-over point at Line 2
     "QC-AL": (20.9, -0.25, -math.pi / 2),   # at-line QC lab receipt hatch
+    **warehouse.POSES,                       # LD-90: charger CH-L, pick face WH-P1, booth hatch WH-SAMP
 }
 SAMPLE_TABLE = (18.6, 2.6)
 BIN_XY = (11.35, -0.9)
@@ -65,7 +72,7 @@ LANES = [((1.0, -1.6), (1.0, -0.4)), ((1.0, -0.4), (1.62, 0.3)), ((1.62, 0.3), (
          ((1.62, 0.5), (2.6, 0.0)), ((2.6, 0.0), (8.42, 0.0)), ((3.5, 0.0), (3.2, -1.5)), ((3.2, -1.5), (3.4, -3.15)), ((3.4, -3.15), (5.6, -3.15)),
          ((12.95, 0.0), (17.6, 0.0)), ((17.6, 0.0), (17.6, -2.6)), ((14.9, 0.0), (14.9, 1.55)),
          ((14.9, 1.55), (18.6, 1.55)), ((18.6, 1.1), (18.6, 1.85)), ((18.6, 1.1), (20.9, 0.3)),
-         ((20.9, 0.3), (20.9, -0.25)), ((20.9, 0.2), (17.6, -0.9))]
+         ((20.9, 0.3), (20.9, -0.25)), ((20.9, 0.2), (17.6, -0.9))] + warehouse.LANES
 CARRIAGE_OUT_X = 8.90    # carriage plate centre when extended through the outer door
 CARRIAGE_IN_X = 12.19    # extended through the inner door, flush with the clean cart
 CARRIAGE_MID_X = (CARRIAGE_OUT_X + CARRIAGE_IN_X) / 2
@@ -345,6 +352,7 @@ def sterimove_xml():
     r = 0.115
     body_z0 = 0.13
     hb = (H - body_z0) / 2
+    shell_hb = hb - 0.006   # ends inside the top plate, so the two faces do not flicker
     wheels_vis = []
     for px in (-L / 2 + 0.14, L / 2 - 0.14):
         for py in (-W / 2 + 0.02, W / 2 - 0.02):
@@ -359,7 +367,7 @@ def sterimove_xml():
   <body name="sterimove" pos="{f(x, y, 0.0)}" euler="0 0 {yaw:.5f}">
     <freejoint name="steri_free"/>
     <inertial pos="0 0 0.2" mass="180" diaginertia="8 10 12"/>
-    <geom name="steri_shell" type="box" pos="{f(0, 0, body_z0 + hb)}" size="{f(L / 2 - 0.03, W / 2 - 0.07, hb)}" material="stainless" contype="0" conaffinity="0"/>
+    <geom name="steri_shell" type="box" pos="{f(0, 0, body_z0 + shell_hb)}" size="{f(L / 2 - 0.03, W / 2 - 0.07, shell_hb)}" material="stainless" contype="0" conaffinity="0"/>
     <geom type="box" pos="{f(0, 0, H - 0.012)}" size="{f(L / 2 - 0.01, W / 2 - 0.05, 0.012)}" material="steel_bright" contype="0" conaffinity="0"/>
     <geom type="box" pos="{f(0, 0, body_z0 + hb * 0.9)}" size="{f(L / 2 - 0.028, W / 2 - 0.068, 0.006)}" material="led_green" contype="0" conaffinity="0"/>
     <geom type="box" pos="{f(L / 2 - 0.028, 0, body_z0 + hb * 1.25)}" size="0.004 0.13 0.075" rgba="0.03 0.03 0.04 1" contype="0" conaffinity="0"/>
@@ -507,12 +515,12 @@ def line2_xml():
     g.append(f'<geom type="box" pos="{f(lx1 - 0.4, ly - 0.75, 1.2)}" size="0.25 0.05 0.2" rgba="0.08 0.09 0.1 1" contype="0" conaffinity="0"/>')
     g.append(f'<geom type="box" pos="{f(lx1 - 0.4, ly - 0.8, 1.2)}" size="0.22 0.002 0.17" material="screen" contype="0" conaffinity="0"/>')
     # infeed table at the place of use
-    g.append(f'<geom type="box" pos="{f(16.2, 2.55, SURF_Z / 2)}" size="{f(0.5, 0.35, SURF_Z / 2)}" material="stainless" contype="0" conaffinity="0"/>')
+    g.append(f'<geom type="box" pos="{f(16.2, 2.55, SURF_Z / 2 - 0.006)}" size="{f(0.5, 0.35, SURF_Z / 2 - 0.006)}" material="stainless" contype="0" conaffinity="0"/>')
     g.append(f'<geom type="box" pos="{f(16.2, 2.55, SURF_Z - 0.01)}" size="0.5 0.35 0.01" material="steel_top" contype="0" conaffinity="0"/>')
     g.append(f'<geom type="box" pos="{f(17.2, 1.55, 0.004)}" size="0.6 0.5 0.002" material="zone_mark" contype="0" conaffinity="0"/>')
     # sampling station (in-process sample is handed to the Sterimove here)
     sx, sy = SAMPLE_TABLE
-    g.append(f'<geom type="box" pos="{f(sx, sy, SURF_Z / 2)}" size="0.25 0.18 {SURF_Z / 2:.3f}" material="stainless" contype="0" conaffinity="0"/>')
+    g.append(f'<geom type="box" pos="{f(sx, sy, SURF_Z / 2 - 0.006)}" size="0.25 0.18 {SURF_Z / 2 - 0.006:.3f}" material="stainless" contype="0" conaffinity="0"/>')
     g.append(f'<geom name="sample_table" type="box" pos="{f(sx, sy, SURF_Z - 0.01)}" size="0.25 0.18 0.01" material="steel_top" contype="2" conaffinity="4"/>')
     g.append(f'<geom type="box" pos="{f(sx + 0.12, sy + 0.12, SURF_Z + 0.004)}" size="0.07 0.04 0.004" material="led_amber" contype="0" conaffinity="0"/>')
     return "\n".join("  " + x for x in g)
@@ -590,24 +598,26 @@ def person(name, x, y, yaw_deg, shirt):
 def items_xml():
     """Two direct-material items on Kardex tray 14, each in an outer layer (removed in the airlock)."""
     out = []
-    specs = [("item_a", "bag_a", -0.20, "0.16 0.42 0.78 1"), ("item_b", "bag_b", -0.04, "0.93 0.55 0.12 1")]
+    # KC-40 kit containers (sim/site_data.json): polysorbate 80 0.10 kg and API 0.15 kg, each with a 60 g
+    # container and a 5 g inner bag; the 10 g outer bag comes off in the airlock. Well inside 0.5 kg per YuMi arm.
+    specs = [("item_a", "bag_a", -0.20, "0.16 0.42 0.78 1", 0.165), ("item_b", "bag_b", -0.04, "0.93 0.55 0.12 1", 0.215)]
     ix, iy, iz = ITEM
     bx, by, bz = BAG
-    for item, bag, dx, label in specs:
+    for item, bag, dx, label, mass in specs:
         x = KARDEX["cx"] + dx
         y = TRAY_IN_Y - 0.22
         z = TRAY_HIGH_Z + iz / 2 + 0.004
         out.append(f"""
   <body name="{item}" pos="{f(x, y, z)}">
     <freejoint name="{item}_free"/>
-    <inertial pos="0 0 0" mass="0.35" diaginertia="0.0004 0.0004 0.0002"/>
+    <inertial pos="0 0 0" mass="{mass}" diaginertia="0.0002 0.0002 0.0001"/>
     <geom name="{item}" type="box" size="{f(ix / 2, iy / 2, iz / 2)}" rgba="0.96 0.96 0.97 1" contype="4" conaffinity="7" friction="0.9 0.01 0.001" condim="4"/>
     <geom type="box" pos="0 0 {iz / 2 + 0.0006:.4f}" size="{f(ix / 2 - 0.004, iy / 2 - 0.01, 0.0006)}" rgba="{label}" contype="0" conaffinity="0"/>
     <geom type="box" pos="{f(ix / 2 + 0.0006, 0, 0)}" size="{f(0.0006, iy / 2 - 0.01, iz / 2 - 0.02)}" rgba="{label}" contype="0" conaffinity="0"/>
   </body>
   <body name="{bag}" pos="{f(x, y, z + (bz - iz) / 2 - 0.002)}">
     <freejoint name="{bag}_free"/>
-    <inertial pos="0 0 0" mass="0.03" diaginertia="2e-5 2e-5 2e-5"/>
+    <inertial pos="0 0 0" mass="0.01" diaginertia="7e-6 7e-6 7e-6"/>
     <geom name="{bag}" type="box" size="{f(bx / 2, by / 2, bz / 2)}" material="bag" contype="8" conaffinity="3" friction="0.8 0.01 0.001"/>
   </body>""")
     return "\n".join(out)
@@ -635,22 +645,12 @@ def build_xml() -> str:
         for y0, y1 in ((1.5, Y_SPAN[1]), (Y_SPAN[0], -1.5)):
             walls.append(f'<geom type="box" pos="{f(x, (y0 + y1) / 2, 0.6)}" size="{f(0.06, (y1 - y0) / 2, 0.6)}" material="wall_white" contype="0" conaffinity="0"/>')
     walls.append(f'<geom type="box" pos="{f((tx0 + tx1) / 2, Y_SPAN[1], 1.3)}" size="{f((tx1 - tx0) / 2, 0.06, 1.3)}" material="wall_back" contype="0" conaffinity="0"/>')
-    walls.append(f'<geom type="box" pos="{f(tx0, (Y_SPAN[0] + Y_SPAN[1]) / 2, 0.6)}" size="{f(0.06, (Y_SPAN[1] - Y_SPAN[0]) / 2, 0.6)}" material="wall_white" contype="0" conaffinity="0"/>')
+    walls.append(f'<geom type="box" pos="{f(tx0, (Y_SPAN[0] + Y_SPAN[1]) / 2, 1.5)}" size="{f(0.06, (Y_SPAN[1] - Y_SPAN[0]) / 2, 1.5)}" material="wall_white" contype="0" conaffinity="0"/>')
     walls.append(f'<geom type="box" pos="{f(tx1, (Y_SPAN[0] + Y_SPAN[1]) / 2, 0.6)}" size="{f(0.06, (Y_SPAN[1] - Y_SPAN[0]) / 2, 0.6)}" material="wall_white" contype="0" conaffinity="0"/>')
-    # warehouse dressing: pallet racks along the back, quarantine cage, chargers
-    dress = []
-    for i, x in enumerate((3.4, 5.2, 7.0)):
-        for z in (0.0, 1.0, 2.0):
-            dress.append(f'<geom type="box" pos="{f(x, 4.35, z + 0.05)}" size="0.85 0.5 0.04" rgba="0.95 0.5 0.12 1" contype="0" conaffinity="0"/>')
-            for k in range(2):
-                dress.append(f'<geom type="box" pos="{f(x - 0.4 + k * 0.8, 4.35, z + 0.35)}" size="0.35 0.4 0.26" rgba="{0.78 - 0.05 * ((i + k) % 2):.2f} 0.66 0.5 1" contype="0" conaffinity="0"/>')
-        for px in (x - 0.85, x + 0.85):
-            dress.append(f'<geom type="box" pos="{f(px, 4.35, 1.4)}" size="0.04 0.5 1.4" rgba="0.12 0.3 0.62 1" contype="0" conaffinity="0"/>')
-    qx, qy = POSES["Q1"][:2]
-    dress.append(f'<geom type="box" pos="{f(qx, qy, 0.003)}" size="1.2 0.9 0.002" material="quarantine" contype="0" conaffinity="0"/>')
-    for px in (qx - 1.2, qx + 1.2):
-        for py in (qy - 0.9, qy + 0.9):
-            dress.append(f'<geom type="cylinder" pos="{f(px, py, 0.5)}" size="0.03 0.5" rgba="0.95 0.8 0.1 1" contype="0" conaffinity="0"/>')
+    # warehouse: racks, shelving, cold room, flammables, booth, dock and quarantine, each lot at its location
+    dress = warehouse.hall_xml(warehouse.lots_by_location())
+    qx0, qx1, qy0, qy1 = warehouse.QCAGE
+    dress.append(f'<geom type="box" pos="{f((qx0 + qx1) / 2, (qy0 + qy1) / 2, 0.003)}" size="{f((qx1 - qx0) / 2, (qy1 - qy0) / 2, 0.002)}" material="quarantine" contype="0" conaffinity="0"/>')
     for (px, py, yaw) in (POSES["CH-W"], POSES["CH-D"]):
         dx, dy = -math.cos(yaw) * 0.52, -math.sin(yaw) * 0.52
         dress.append(f'<geom type="box" pos="{f(px + dx, py + dy, 0.18)}" size="0.08 0.2 0.18" euler="0 0 {yaw:.5f}" rgba="0.2 0.22 0.25 1" contype="0" conaffinity="0"/>')
@@ -658,16 +658,19 @@ def build_xml() -> str:
     dress.append(f'<geom type="box" pos="{f(POSES["CH-D"][0], POSES["CH-D"][1], 0.003)}" size="0.5 0.45 0.002" material="zone_mark" contype="0" conaffinity="0"/>')
     # target bodies for fixed cameras
     cams = {
-        "overview": ((11.0, -12.6, 8.6), (11.0, 0.2, 0.0)),
-        "kardex": ((3.1, 0.75, 1.95), (1.35, 2.25, 0.95)),
+        "overview": ((6.0, -19.5, 18.0), (6.0, 0.6, 0.0)),
+        "warehouse": ((-1.0, -12.6, 9.6), (-1.0, 1.2, 0.4)),
+        "inventory": ((-6.4, -5.6, 3.9), (-6.4, 2.4, 0.9)),
+        "kardex": ((2.9, -0.05, 2.25), (1.55, 2.5, 1.0)),
         "airlock": ((9.15, -3.35, 3.0), (10.65, 0.1, 0.95)),
         "line": ((14.6, -2.6, 2.8), (17.0, 2.0, 0.8)),
         "lab": ((19.0, 1.9, 2.5), (21.3, -1.5, 0.8)),
     }
-    cam_xml = "\n".join(f'    <camera name="{n}" pos="{f(*p)}" xyaxes="{xyaxes(p, t)}" fovy="{ {"overview": 48, "airlock": 56}.get(n, 55)}"/>'
+    cam_xml = "\n".join(f'    <camera name="{n}" pos="{f(*p)}" xyaxes="{xyaxes(p, t)}" fovy="{ {"overview": 44, "warehouse": 52, "inventory": 56, "airlock": 52, "kardex": 50, "line": 50, "lab": 50}.get(n, 55)}"/>'
                         for n, (p, t) in cams.items())
     moma_cam_rel = (-2.3, -2.6, 2.2)
     steri_cam_rel = (-2.2, -2.7, 2.1)
+    ld_cam_rel = (-2.0, -2.4, 1.9)
 
     xml = f"""<mujoco model="warehouse_to_cleanroom">
   <compiler angle="radian" autolimits="true"/>
@@ -675,30 +678,31 @@ def build_xml() -> str:
     <flag multiccd="enable"/>
   </option>
   <size memory="200M"/>
+  <statistic center="6 0 1" extent="18"/>
   <visual>
-    <global offwidth="1280" offheight="720" fovy="50" azimuth="-90" elevation="-35"/>
-    <quality shadowsize="4096" offsamples="8"/>
-    <headlight ambient="0.42 0.42 0.44" diffuse="0.5 0.5 0.5" specular="0.1 0.1 0.1"/>
-    <map znear="0.02" zfar="80" haze="0.2"/>
+    <global offwidth="1920" offheight="1080" fovy="50" azimuth="-90" elevation="-35"/>
+    <quality shadowsize="8192" offsamples="8" numslices="64" numstacks="32" numquads="8"/>
+    <headlight ambient="0.48 0.48 0.5" diffuse="0.3 0.3 0.3" specular="0.08 0.08 0.08"/>
+    <map znear="0.02" zfar="80" haze="0.2" shadowclip="1.6" shadowscale="0.7"/>
     <rgba haze="0.86 0.9 0.94 1"/>
   </visual>
   <default>
     <geom solref="0.004 1" solimp="0.95 0.99 0.001"/>
   </default>
   <asset>
-    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.94 0.96 0.98" rgb2="0.78 0.84 0.9" width="512" height="512"/>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.9 0.93 0.96" rgb2="0.68 0.74 0.82" width="1024" height="1024"/>
     <texture name="grid" type="2d" builtin="checker" rgb1="0.8 0.8 0.8" rgb2="0.76 0.76 0.76" width="512" height="512"/>
-    <texture name="tile_cnc" type="2d" builtin="checker" rgb1="0.80 0.79 0.76" rgb2="0.77 0.76 0.73" width="512" height="512"/>
-    <texture name="tile_d" type="2d" builtin="checker" rgb1="0.86 0.93 0.9" rgb2="0.83 0.9 0.87" width="512" height="512"/>
+    <texture name="tile_cnc" type="2d" builtin="checker" rgb1="0.68 0.67 0.64" rgb2="0.665 0.655 0.625" width="512" height="512"/>
+    <texture name="tile_d" type="2d" builtin="checker" rgb1="0.69 0.76 0.74" rgb2="0.675 0.745 0.725" width="512" height="512"/>
     <texture name="hatch" type="2d" builtin="checker" rgb1="0.96 0.8 0.1" rgb2="0.12 0.12 0.12" width="64" height="64"/>
-    <material name="floor_base" rgba="0.6 0.62 0.64 1" reflectance="0.0"/>
-    <material name="floor_cnc" texture="tile_cnc" texrepeat="10 10" reflectance="0.05"/>
-    <material name="floor_airlock" rgba="0.74 0.78 0.82 1" reflectance="0.08"/>
-    <material name="floor_d" texture="tile_d" texrepeat="11 10" reflectance="0.08"/>
+    <material name="floor_base" rgba="0.74 0.77 0.81 1" reflectance="0"/>
+    <material name="floor_cnc" texture="tile_cnc" texrepeat="10 10" reflectance="0"/>
+    <material name="floor_airlock" rgba="0.74 0.78 0.82 1" reflectance="0"/>
+    <material name="floor_d" texture="tile_d" texrepeat="11 10" reflectance="0"/>
     <material name="quarantine" texture="hatch" texrepeat="10 8"/>
     <material name="zone_mark" rgba="0.15 0.6 0.4 0.55"/>
-    <material name="floor_lab" rgba="0.86 0.86 0.94 1" reflectance="0.06"/>
-    <material name="lane" rgba="0.98 0.78 0.1 1"/>
+    <material name="floor_lab" rgba="0.72 0.72 0.8 1" reflectance="0"/>
+    <material name="lane" rgba="0.92 0.7 0.08 1"/>
     <material name="white_plastic" rgba="0.95 0.95 0.96 1" specular="0.3" shininess="0.4"/>
     <material name="led_blue" rgba="0.35 0.65 1 1" emission="0.8"/>
     <material name="led_green" rgba="0.3 1 0.55 1" emission="0.9"/>
@@ -708,7 +712,7 @@ def build_xml() -> str:
     <material name="steel" rgba="0.7 0.72 0.75 1" specular="0.6" shininess="0.7"/>
     <material name="steel_top" rgba="0.8 0.82 0.85 1" specular="0.5" shininess="0.6"/>
     <material name="steel_bright" rgba="0.86 0.88 0.9 1" specular="0.9" shininess="0.9"/>
-    <material name="stainless" rgba="0.82 0.84 0.86 1" specular="0.7" shininess="0.8" reflectance="0.05"/>
+    <material name="stainless" rgba="0.82 0.84 0.86 1" specular="0.7" shininess="0.8"/>
     <material name="door_steel" rgba="0.78 0.8 0.83 1" specular="0.5" shininess="0.6"/>
     <material name="shelf_white" rgba="0.93 0.94 0.95 1"/>
     <material name="glass" rgba="0.75 0.85 0.92 0.22" specular="0.9" shininess="0.9"/>
@@ -724,9 +728,10 @@ def build_xml() -> str:
     {yumi_assets()}
   </asset>
   <worldbody>
-    <light name="sun" directional="true" pos="0 0 20" dir="0.35 0.45 -1" diffuse="0.55 0.55 0.53" specular="0.1 0.1 0.1" castshadow="true"/>
-    <light pos="5 0 6" dir="0 0 -1" diffuse="0.25 0.25 0.25" castshadow="false"/>
-    <light pos="17 0 6" dir="0 0 -1" diffuse="0.25 0.25 0.25" castshadow="false"/>
+    <light name="sun" directional="true" pos="0 0 20" dir="0.35 0.45 -1" diffuse="0.42 0.41 0.39" specular="0.18 0.18 0.18" castshadow="true"/>
+    <light pos="-6 -1 6" dir="0 0 -1" diffuse="0.15 0.15 0.15" specular="0.08 0.08 0.08" castshadow="false"/>
+    <light pos="5 -1 6" dir="0 0 -1" diffuse="0.15 0.15 0.15" specular="0.08 0.08 0.08" castshadow="false"/>
+    <light pos="17 -1 6" dir="0 0 -1" diffuse="0.15 0.15 0.15" specular="0.08 0.08 0.08" castshadow="false"/>
 {cam_xml}
 {floors}
     {chr(10).join("    " + x for x in lanes)}
@@ -740,8 +745,9 @@ def build_xml() -> str:
 {line2_xml()}
 {kardex_xml()}
 {airlock_xml()}
-{person("op_warehouse", 0.15, 1.1, 0, "0.15 0.35 0.65 1")}
+{person("op_warehouse", -0.15, 2.15, 0, "0.15 0.35 0.65 1")}
 {person("op_line", 17.75, 2.75, -90, "0.9 0.92 0.95 1")}
+{person("op_dispense", -4.45, 4.45, 180, "0.88 0.9 0.96 1")}
 {person("qc_coord", 20.9, -1.75, 90, "0.92 0.93 0.97 1")}
 {person("qc_analyst", 21.6, -2.6, 0, "0.92 0.93 0.97 1")}
 {lab_xml()}
@@ -751,6 +757,8 @@ def build_xml() -> str:
 {cart_d_xml()}
 {sterimove_xml()}
 {items_xml()}
+{warehouse.ld90_xml(wheel)}
+{warehouse.tote_xml()}
   </worldbody>
   <contact>
     <exclude body1="item_a" body2="bag_a"/>
@@ -764,6 +772,7 @@ def build_xml() -> str:
     <weld name="grasp_a" body1="gripper_l" body2="item_a" active="false" solref="0.01 1"/>
     <weld name="grasp_b" body1="gripper_l" body2="item_b" active="false" solref="0.01 1"/>
     <weld name="sample_on_steri" body1="sterimove" body2="sample_box" active="false" solref="0.01 1"/>
+    <weld name="tote_on_ld90" body1="ld90" body2="tote" active="false" solref="0.01 1"/>
   </equality>
   <actuator>
 {arm_actuators()}
@@ -775,6 +784,8 @@ def build_xml() -> str:
     <velocity name="moma_wr" joint="moma_wr" kv="120" ctrlrange="-12 12" forcerange="-200 200"/>
     <velocity name="steri_wl" joint="steri_wl" kv="150" ctrlrange="-12 12" forcerange="-260 260"/>
     <velocity name="steri_wr" joint="steri_wr" kv="150" ctrlrange="-12 12" forcerange="-260 260"/>
+    <velocity name="ld_wl" joint="ld_wl" kv="120" ctrlrange="-14 14" forcerange="-200 200"/>
+    <velocity name="ld_wr" joint="ld_wr" kv="120" ctrlrange="-14 14" forcerange="-200 200"/>
     <position name="kardex_lift" joint="kardex_lift" kp="40000" ctrlrange="{TRAY_Z - 0.01:.3f} {TRAY_HIGH_Z + 0.01:.3f}"/>
     <position name="kardex_tray" joint="kardex_tray" kp="20000" ctrlrange="0 {TRAY_IN_Y - TRAY_OUT_Y:.3f}"/>
     <position name="door_out" joint="door_out" kp="6000" ctrlrange="0 1.24"/>
@@ -788,6 +799,8 @@ def build_xml() -> str:
     sc = f'<camera name="sterimove" mode="trackcom" pos="{f(*steri_cam_rel)}" xyaxes="{xyaxes(steri_cam_rel, (0, 0, 0.7))}" fovy="55"/>'
     xml = xml.replace('<freejoint name="moma_free"/>', '<freejoint name="moma_free"/>\n    ' + mc, 1)
     xml = xml.replace('<freejoint name="steri_free"/>', '<freejoint name="steri_free"/>\n    ' + sc, 1)
+    lc = f'<camera name="ld90" mode="trackcom" pos="{f(*ld_cam_rel)}" xyaxes="{xyaxes(ld_cam_rel, (0, 0, 0.6))}" fovy="55"/>'
+    xml = xml.replace('<freejoint name="ld90_free"/>', '<freejoint name="ld90_free"/>\n    ' + lc, 1)
     return xml
 
 

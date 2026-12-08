@@ -8,9 +8,21 @@ export const OPERATE: NavItem[] = [
   { href: "/mes", label: "MES", blurb: "Order phases, kit and sampling", icon: "mes" },
   { href: "/warehouse", label: "Warehouse", blurb: "EWM, Kardex, carts and transport", icon: "warehouse" },
   { href: "/qc", label: "QC", blurb: "LIMS, sample and HPLC run", icon: "qc" },
+  { href: "/process", label: "Process", blurb: "Every step, its limits and record", icon: "process" },
+  { href: "/materials", label: "Materials", blurb: "Material master, lots and stock", icon: "materials" },
+  { href: "/maintenance", label: "Maintenance", blurb: "Plans, calibration and spare parts", icon: "maintenance" },
   { href: "/custody", label: "Custody", blurb: "Signatures and EPCIS events", icon: "custody" },
   { href: "/connections", label: "Connections", blurb: "Every connection by brief step", icon: "connections" },
   { href: "/history", label: "History", blurb: "Every recorded run, and a batch trace", icon: "history" },
+];
+
+/** The sidebar: the everyday pages up top, everything else in groups that fold away. */
+export type NavGroupDef = { id: string; title?: string; items: NavItem[] };
+const byHref = (h: string) => OPERATE.find((n) => n.href === h)!;
+export const SIDEBAR: NavGroupDef[] = [
+  { id: "main", items: ["/", "/erp", "/mes", "/warehouse", "/qc"].map(byHref) },
+  { id: "records", title: "Records", items: ["/materials", "/process", "/maintenance", "/custody", "/history"].map(byHref) },
+  { id: "integration", title: "Integration", items: ["/system", "/connections"].map(byHref) },
 ];
 
 /** The story: static pages for the 10-minute talk, in pitch order. Pager and ← → follow this list. */

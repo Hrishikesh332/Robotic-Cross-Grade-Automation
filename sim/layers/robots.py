@@ -9,7 +9,7 @@ from . import Layer, iso
 from .backbone import cart_epc, sample_epc
 
 VDA_VERSION = "2.1.0"
-AGVS = {"YUMI-MOMA-1": "ABB", "STERIMOVE-1": "Staubli"}
+AGVS = {"YUMI-MOMA-1": "ABB", "STERIMOVE-1": "Staubli", "LD90-1": "Omron"}
 
 
 def vda_topic(rid, what):
@@ -58,3 +58,10 @@ class Robots(Layer):
                                     "ExperimentStepSet": [{"name": "ASSAY-12", "Technique": "HPLC-UV 254 nm", "Instrument": "HPLC-1",
                                                            "Series": "chromatogram (raw data stored)", "RunTime": "8.0 min"}]},
                           "status": "COMPLETE"}, "opc.tcp://hplc-1:4840/LADS/HPLC-1/Assay/State")
+
+    # ---------------------------------------------------------------- in the warehouse at the same time: LD-90 restock
+    def w3_ld_loaded(self):
+        self.send("W3", self.vda_state("LD90-1", "WT-7790", "WH-P1", ["pick-tote"], ["TOTE-0412"]), vda_topic("LD90-1", "state"))
+
+    def w4_ld_delivered(self):
+        self.send("W4", self.vda_state("LD90-1", "WT-7790", "WH-SAMP", ["pick-tote", "drop-tote"], []), vda_topic("LD90-1", "state"))

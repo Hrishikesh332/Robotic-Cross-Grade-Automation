@@ -18,6 +18,9 @@ const PATHS: Record<string, string> = {
   people: "M6 7a2 2 0 1 0 0-.01M2.5 13c.4-2 1.8-3 3.5-3s3.1 1 3.5 3M11 6.5a1.6 1.6 0 1 0 0-.01M10.5 9.6c1.6 0 2.7.9 3 2.4",
   standards: "M8 2.5l1.7 3.4 3.8.6-2.7 2.6.6 3.8L8 11.1l-3.4 1.8.6-3.8-2.7-2.6 3.8-.6z",
   value: "M2.5 13.5h11M4 11V8M7 11V5M10 11V7M13 11V3.5",
+  process: "M3 3.5h4v3H3zM9 9.5h4v3H9zM5 6.5v4.5h4M11 6.5V9.5M7 5h4v1.5",
+  materials: "M2.5 5l5.5-2.5L13.5 5v6L8 13.5 2.5 11zM2.5 5L8 7.5 13.5 5M8 7.5v6",
+  maintenance: "M10 2.5a3 3 0 0 0-2.8 4L2.8 10.9a1.2 1.2 0 0 0 1.7 1.7l4.4-4.4A3 3 0 0 0 13 5.5l-1.8 1.8-1.7-.4-.4-1.7z",
   history: "M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.8v2.6h2.6M8 5v3.2l2.2 1.4",
   menu: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11",
   close: "M4 4l8 8M12 4l-8 8",
@@ -27,7 +30,10 @@ const PATHS: Record<string, string> = {
   reset: "M3 8a5 5 0 1 0 1.5-3.5M3 2.5v2.5h2.5",
   bolt: "M9 2L4 9h3.5L7 14l5-7H8.5z",
   arrow: "M3 8h10M9.5 4.5L13 8l-3.5 3.5",
+  expand: "M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3",
   dot: "M8 7a1 1 0 1 0 0 .01",
+  chevron: "M4.5 6.5L8 10l3.5-3.5",
+  sliders: "M3 5h6M11 5h2M3 11h2M7 11h6M9 3.5v3M5 9.5v3",
 };
 
 export function Icon({ name, className = "size-4" }: { name: string; className?: string }) {

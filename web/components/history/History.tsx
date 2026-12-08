@@ -239,7 +239,7 @@ function LotTraceBox() {
         <button disabled={!connected || busy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent/90 disabled:opacity-50">
           {busy ? "Tracing…" : "Trace"}
         </button>
-        <span className="self-center text-xs text-muted">Try L2311-07 or L2402-11.</span>
+        <span className="self-center text-xs text-muted">Try L2410-05 or L2402-11.</span>
       </form>
       {err && <p className="mt-3 text-sm text-alert">{err}</p>}
       {res && (
@@ -248,6 +248,7 @@ function LotTraceBox() {
             <p className="mb-2 text-xs font-medium text-muted">Stock ledger, all runs</p>
             <Table
               head={["Run", "Time", "SLoc", "Type", "Qty", "By"]}
+              technical={[5]}
               empty="No stock records for this batch."
               rows={res.stock.map((s) => [
                 runLink(s.run_id),
@@ -518,6 +519,7 @@ function RunErp({ rec }: { rec: RunRec }) {
       <Card title="Material documents">
         <Table
           head={["Time", "Material doc", "Mvt", "Meaning", "Text", "By"]}
+          technical={[5]}
           empty="No material documents in this run."
           rows={rec.erp.materialDocs.map((d) => [
             <span key="t" className="font-mono text-xs">{fmtT(d.t)}</span>,
@@ -533,6 +535,7 @@ function RunErp({ rec }: { rec: RunRec }) {
         <Card title="Stock ledger">
           <Table
             head={["Time", "Batch", "Qty", "SLoc", "Stock type", "By"]}
+            technical={[5]}
             rows={rec.erp.stock.map((s) => [
               <span key="t" className="font-mono text-xs">{fmtT(s.t)}</span>,
               <span key="b" className="font-mono">{s.batch}</span>,
@@ -576,7 +579,7 @@ function RunMessages({ rec }: { rec: RunRec }) {
         <li key={m.seq} className="px-4 py-2 text-[13px]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="tnum w-10 font-mono text-[11px] text-muted">{fmtT(m.t)}</span>
-            <ConnLink id={m.conn} />
+            <ConnLink id={m.conn} always />
             <span className="font-medium">
               {m.from_layer} → {m.to_layer}
             </span>
@@ -598,8 +601,8 @@ function RunMessages({ rec }: { rec: RunRec }) {
 
 // ---------- Robots: tracks over the floor plan ----------
 
-// Floor plan in metres, from sim/scene.py: warehouse x < 9, airlock 9–12, Grade D x > 12.
-const X0 = -0.5;
+// Floor plan in metres, from sim/scene.py and sim/warehouse.py: warehouse -11 < x < 9, airlock 9–12, Grade D x > 12.
+const X0 = -11;
 const X1 = 23;
 const Y0 = -4;
 const Y1 = 3.5;
@@ -607,6 +610,9 @@ const S = 40; // px per metre
 const sx = (x: number) => (x - X0) * S;
 const sy = (y: number) => (Y1 - y) * S;
 const POINTS: Record<string, [number, number]> = {
+  "CH-L": [-2.1, -2.3],
+  "WH-P1": [-2.1, 2.95],
+  "WH-SAMP": [-5.2, 2.45],
   "CH-W": [1.0, -1.6],
   KDX: [1.62, 1.92],
   "AL-OUT": [8.42, 0],
@@ -620,8 +626,9 @@ const LANES: [number, number, number, number][] = [
   [1.0, -1.6, 1.0, -0.4], [1.0, -0.4, 1.62, 0.3], [1.62, 0.3, 1.62, 1.92], [1.62, 0.5, 2.6, 0], [2.6, 0, 8.42, 0], [3.5, 0, 3.2, -1.5],
   [3.2, -1.5, 3.4, -3.15], [3.4, -3.15, 5.6, -3.15], [12.95, 0, 17.6, 0], [17.6, 0, 17.6, -2.6], [14.9, 0, 14.9, 1.55], [14.9, 1.55, 18.6, 1.55],
   [18.6, 1.1, 18.6, 1.85], [18.6, 1.1, 20.9, 0.3], [20.9, 0.3, 20.9, -0.25], [20.9, 0.2, 17.6, -0.9],
+  [-2.1, -2.3, -2.1, 2.95], [-2.1, 2.45, -5.2, 2.45],
 ];
-const COLORS: Record<string, string> = { "YUMI-MOMA-1": "#2563eb", "STERIMOVE-1": "#7c3aed" };
+const COLORS: Record<string, string> = { "YUMI-MOMA-1": "#2563eb", "STERIMOVE-1": "#7c3aed", "LD90-1": "#0d9488" };
 
 function RunRobots({ rec }: { rec: RunRec }) {
   const tracks = useMemo(() => {
@@ -639,7 +646,7 @@ function RunRobots({ rec }: { rec: RunRec }) {
           <rect x={sx(X0)} y={0} width={sx(9) - sx(X0)} height={H} fill="var(--wh)" />
           <rect x={sx(9)} y={0} width={sx(12) - sx(9)} height={H} fill="var(--surface-2)" />
           <rect x={sx(12)} y={0} width={sx(X1) - sx(12)} height={H} fill="var(--mfg)" />
-          <text x={sx(0)} y={16} fontSize={12} fill="var(--muted)">Warehouse (CNC)</text>
+          <text x={sx(-10.7)} y={16} fontSize={12} fill="var(--muted)">Warehouse (CNC): storage hall, Kardex, quarantine</text>
           <text x={sx(9.2)} y={16} fontSize={12} fill="var(--muted)">Airlock MAL-2</text>
           <text x={sx(12.3)} y={16} fontSize={12} fill="var(--muted)">Grade D: Line 2 and QC lab</text>
           {LANES.map(([a, b, c, d], i) => (

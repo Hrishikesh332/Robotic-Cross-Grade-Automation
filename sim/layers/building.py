@@ -39,6 +39,7 @@ class Building(Layer):
 
     def b1_fault_fleet(self, step):
         self.send("B1", self._dv("Fault", {"Code": "SPR-031", "Text": "Spray pressure low", "Step": step,
+                                           "SprayPressureBar": 1.2, "Limit": "2.0–3.0 bar, fault below 1.5 bar",
                                            "Doors": "LOCKED", "ItemsInside": 2}), f"{self.URL}/MAL2/Fault")
 
     def b2_fault_orch(self, step):

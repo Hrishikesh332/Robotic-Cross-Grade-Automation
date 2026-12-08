@@ -3,7 +3,8 @@
     .venv/bin/python test_headless.py        # or: .venv/bin/python -m pytest test_headless.py
 
 normal : phase closed, outcome delivered, both items on CART-D-03 at Line 2, sample box on the
-         receipt bench in QC-AL, both robots back on their chargers, doors closed, Kardex stored.
+         receipt bench in QC-AL, all three robots back on their chargers, doors closed, Kardex stored,
+         and the LD-90's tote TOTE-0412 on the dispensing bench in WH-SAMP.
 A      : outcome diverted, the MoMa with CART-W-07 and both items inside the Q1 cage, nothing in the
          cleanroom.
 B      : the airlock faults, `resolve B` restarts the cycle, outcome delivered.
@@ -19,6 +20,7 @@ import time
 import numpy as np
 
 import scene
+import warehouse
 from runs import run
 from scenario import MOMA, STERI
 
@@ -43,7 +45,7 @@ def erp_final_ok(sc, kind):
         assert mvts in (["313", "314", "344"], ["344"]), mvts
         assert batches["L2402-11"] == "restricted", batches
         assert stock["L2402-11"]["type"] == "blocked" and stock["L2402-11"]["sloc"] == "1000", stock
-        assert stock["L2311-07"]["type"] == "unrestricted" and stock["L2311-07"]["sloc"] == "1000", stock
+        assert stock["L2410-05"]["type"] == "unrestricted" and stock["L2410-05"]["sloc"] == "1000", stock
         assert e["processOrder"]["status"] == "REL", e["processOrder"]
     elif kind == "reject":
         assert "261" not in mvts and e["processOrder"]["status"] != "PCNF", (mvts, e["processOrder"])
@@ -62,6 +64,10 @@ def check_normal(r):
     assert near(box, scene.RECEIPT_BENCH, 0.35) and box[2] > 0.85, box
     assert near(W.moma.pose(), scene.POSES["CH-W"], 0.05), W.moma.pose()
     assert near(W.steri.pose(), scene.POSES["CH-D"], 0.05), W.steri.pose()
+    assert near(W.ld.pose(), scene.POSES["CH-L"], 0.05), W.ld.pose()
+    tote = W.body_pos("tote")
+    assert near(tote, warehouse.BOOTH_BENCH, 0.15) and tote[2] > 0.95, tote
+    assert sc.tote_at == "WH-SAMP" and any(r["location"] == "WH-SAMP" and r["qty"] == 50 for r in sc.stock())
     assert sc.door_state("AL-OUT") == "CLOSED" and sc.door_state("AL-IN") == "CLOSED"
     assert sc.rs["KARDEX-1"]["state"] == "STORED"
     return f"items at L2 {np.round(W.body_pos('item_a')[:2], 2)}, MoMa {np.round(W.moma.pose()[:2], 2)}, Sterimove {np.round(W.steri.pose()[:2], 2)}"

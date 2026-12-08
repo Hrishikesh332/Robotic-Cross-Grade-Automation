@@ -146,7 +146,7 @@ export const TRIGGERS = [
 
 export const STEPS: { n: number; step: string; what: string; by: string; signed: string; cp?: boolean }[] = [
   { n: 1, step: "Manufacturing needs items", what: "ERP releases process order 24-117. MES schedules it and sends WMS a material request for each staging step, with a needed-by time. Spare parts come the same way from a maintenance order.", by: "ERP process order, MES schedule", signed: "Material request in MES" },
-  { n: 2, step: "Warehouse prepares, asks a robot", what: "SAP EWM allocates released lots by FEFO. The Kardex presents the tray, the YuMi MoMa picks both items onto cart CART-W-07, and the cart is sealed. The operator scans everything and signs the release; WMS raises the transport order.", by: "MES material request", signed: "1a: release signed in WMS; “departing” event", cp: true },
+  { n: 2, step: "Warehouse prepares, asks a robot", what: "SAP EWM allocates released lots by FEFO. The Kardex presents the tray, the YuMi MoMa picks the two dispensed kit containers (KC-40, 0.175 and 0.225 kg) onto cart CART-W-07, and the cart is sealed. The operator scans everything and signs the release; WMS raises the transport order.", by: "MES material request", signed: "1a: release signed in WMS; “departing” event", cp: true },
   { n: 3, step: "Robot travels through doors, lifts, airlock", what: "Fleet management assigns a carrier qualified for every zone on the route, by priority. The building adapter runs airlock MAL-2: spray, wipe, unpack, then onto the clean-side cart for the Sterimove.", by: "Transport order", signed: "1b: airlock cycle recorded automatically", cp: true },
   { n: 4, step: "Delivers to the line, or loads a machine", what: "The line operator scans the seal and lots, checks out-of-storage time and accepts. When a robot loads a machine, the machine's scanner and MES check identity, and the operator signs the eBR step.", by: "Robot arrival", signed: "1c: accept signed in MES; “accepting” event", cp: true },
   { n: 5, step: "Sample taken", what: "The eBR sampling step logs the sample in LIMS, prints its label and raises a transport order. Destination and priority come from the LIMS test plan. In-line PAT sends results directly, with nothing to carry.", by: "eBR sampling step", signed: "2a: release signed in MES", cp: true },
@@ -198,7 +198,8 @@ export const USE_CASE = {
 
 export const EQUIPMENT: { name: string; model: string; vendor: string; role: string; link: string }[] = [
   { name: "Automated storage", model: "Kardex Remstar vertical lift module (VLM)", vendor: "Kardex", role: "The order is placed via SAP EWM; the Kardex brings the tray to its access opening and presents the materials.", link: "WCS, e.g. Kardex Power Pick" },
-  { name: "Mobile manipulator (MoMa)", model: "ABB YuMi IRB 14000 dual-arm robot on a mobile base", vendor: "ABB", role: "Picks the items from the Kardex tray onto the transport cart docked to it, then moves the cart to the airlock.", link: "VDA 5050 from fleet management" },
+  { name: "Mobile manipulator (MoMa)", model: "ABB YuMi IRB 14000 dual-arm robot on a mobile base", vendor: "ABB", role: "Picks dispensed kit containers (KC-40, at most 0.45 kg each: rated 0.5 kg per arm, 50 mm grip) from the Kardex tray onto the cart docked to it, then moves the cart to the airlock. Drums and cartons go by pallet AMR.", link: "VDA 5050 from fleet management" },
+  { name: "Warehouse AMR", model: "Omron LD-90 with a roller top (699 x 500 x 383 mm, 90 kg payload)", vendor: "Omron", role: "Carries totes of released stock inside the warehouse: in the run it restocks the dispensing booth WH-SAMP with KC-40 kit containers for the next kit, in the west aisle, while the MoMa delivers.", link: "VDA 5050 from fleet management" },
   { name: "Automated airlock", model: "Airlock MAL-2 with interlocked doors, transfer table, spray and wipe stations", vendor: "Site equipment", role: "Unloads the cart, sprays disinfectant, wipes, removes the outer layer and puts the items on the clean-side cart.", link: "OPC UA to the airlock PLC" },
   { name: "Cleanroom AMR", model: "Stäubli Sterimove (804 x 701 x 575 mm, stainless, Grade A to D)", vendor: "Stäubli", role: "Docks under the clean-side cart and carries it to the place of use at Line 2.", link: "VDA 5050 from fleet management" },
 ];
@@ -226,7 +227,7 @@ export const WH_STACK: StackLayer[] = [
       { k: "WMS", t: "WMS", s: "SAP EWM: stock, FEFO, tasks" },
       { k: "MES", t: "MES", s: "Request, 1c acceptance" },
       { k: "LIMS", t: "LIMS with QM", s: "Inspection lots, samples, results" },
-      { k: "Fleet", t: "Fleet management", s: "One queue, two vendors" },
+      { k: "Fleet", t: "Fleet management", s: "One queue, three vendors" },
       { k: "Orchestrator", t: "Site orchestrator", s: "Timers, lot holds", isNew: true },
     ],
   },
@@ -287,16 +288,18 @@ export const WH_FLOW: { n: string; title: string; who: string; body: string; rob
   { n: "W1", title: "Goods receipt", who: "ERP, WMS, dock team", body: "Received against the purchase order. GS1 labels printed.", robot: "Pallet from the dock to quarantine." },
   { n: "W2", title: "Quarantine", who: "WMS", body: "Every lot starts blocked. The sampling booth sends the incoming sample to QC on the sample contract.", robot: "Blocked stock cannot be picked." },
   { n: "W3", title: "QA release", who: "LIMS, QA, ERP, WMS", body: "QA disposition sets the lot status in ERP; WMS follows. Handover 3 loops back here.", robot: "Status checked again at pick, 1a and use." },
-  { n: "W4", title: "Put away into the Kardex", who: "WMS, WCS", body: "Slotted by temperature zone and expiry, so FEFO picking is possible.", robot: "No signature: inside the area." },
-  { n: "W5", title: "Order via EWM", who: "MES, WMS", body: "The MES material request becomes a warehouse task for the Kardex, with FEFO lots allocated.", robot: "WMS raises a transport order for the MoMa." },
-  { n: "W6", title: "Kardex presents", who: "WCS, Kardex VLM", body: "The lift brings tray 14 to the access opening and extends it.", robot: "WCS tells fleet management the tray is ready." },
-  { n: "W7", title: "MoMa picks to the cart", who: "Fleet, YuMi MoMa", body: "The YuMi picks both items from the tray onto CART-W-07, docked to it. Each label is scanned against the pick list.", robot: "The cart is sealed with T-77104." },
+  { n: "W4", title: "Put away", who: "WMS, WCS", body: "Drums and cartons to pallet racking, small containers to the Kardex, slotted by storage condition and expiry so FEFO picking is possible.", robot: "No signature: inside the area." },
+  { n: "W5", title: "Dispense into KC-40", who: "Dispensing operator, WMS", body: "Against the planned order, each kit-2 line is weighed into a KC-40 container (API 150 g, polysorbate 80 100 g), double-bagged and buffered in Kardex tray 14 for up to 7 days.", robot: "Carrier rule: a KC-40 up to 0.45 kg gross goes with the YuMi; anything heavier goes on a pallet AMR." },
+  { n: "W6", title: "Order via EWM", who: "MES, WMS", body: "The MES material request becomes a warehouse task for the Kardex, with FEFO lots and the dispensed handling units allocated.", robot: "WMS raises a transport order for the MoMa." },
+  { n: "W7", title: "Kardex presents", who: "WCS, Kardex VLM", body: "The lift brings tray 14 to the access opening and extends it.", robot: "WCS tells fleet management the tray is ready." },
+  { n: "W8", title: "MoMa picks to the cart", who: "Fleet, YuMi MoMa", body: "The YuMi picks HU-24117-01 and HU-24117-02, one per grasp, onto CART-W-07, docked to it. Each GS1 DataMatrix is scanned against the pick list.", robot: "The cart is sealed with T-77104." },
   { n: "1a", title: "Release the cart", who: "Warehouse operator, WMS", body: "Scan cart, seal and lots, then sign in WMS. Lot status is checked again here.", robot: "The MoMa leaves for airlock MAL-2 on signature.", signed: true },
   { n: "1b", title: "Airlock MAL-2", who: "Fleet, building adapter", body: "Items off the cart, spray, wipe, outer layer removed, onto CART-D-03. Recorded automatically.", robot: "The Sterimove carries on to Line 2 (1c)." },
   { n: "Rb", title: "Returns", who: "Operator, WMS", body: "Empty carts come back with the MoMa. Partial containers return sealed, then go to stock or quarantine.", robot: "Signed accept at the returns bench.", signed: true },
 ];
 
 export const WH_RULES = [
+  "WMS assigns each kit line to a carrier. A KC-40 container up to 0.45 kg gross goes with the YuMi MoMa (rated 0.5 kg per arm, 50 mm grip); drums and cartons go on a pallet AMR through pallet airlock MAL-1.",
   "Only QA-released lots can be picked or released. Status is checked at pick, at release (1a) and again at use on the line.",
   "A lot put on hold reaches every open transport order within seconds, and the cart is diverted to quarantine point Q1 (exception A).",
   "FEFO is enforced at pick. A different lot blocks the pick unless the warehouse lead overrides it with a reason.",
@@ -406,6 +409,8 @@ export const SYSTEMS: { name: string; eg?: string; does: string; owner: string; 
   { name: "MES and eBR", does: "Running process orders, recipes, equipment status, material requests, line-side acceptance, sampling step, electronic batch record", owner: "Manufacturing", change: "Configuration, plus one adapter" },
   { name: "LIMS and lab orchestration", does: "Sample login, test plans, scheduling, receipt, results, review. The orchestrator runs the instruments.", owner: "QC", change: "One adapter; orchestrator on SiLA 2 and LADS" },
   { name: "QMS", does: "Deviations, CAPA, change control", owner: "QA", change: "An API that opens a deviation from an exception" },
+  { name: "Asset management", eg: "e.g. SAP PM, EAM / CMMS", does: "Equipment, maintenance and calibration plans, maintenance orders and spare-part reservations. Publishes the equipment gate MES checks before each step.", owner: "Engineering; QA releases GMP equipment", change: "Publish equipment status on the backbone" },
+  { name: "Identity and training", does: "People, roles and training records. Decides who may sign which checkpoint.", owner: "HR, QA for training", change: "Read access for the custody app" },
   { name: "Fleet management", does: "One queue for all transport orders. It picks robots by zone and priority, and handles traffic, doors, lifts and charging.", owner: "Engineering", change: "A VDA 5050 master control, or the existing fleet manager plus an adapter", wh: true },
   { name: "Local equipment control", does: "Safe control of robots, lines, instruments, doors, lifts and airlocks. Interlocks stay here.", owner: "Engineering, facilities, QC", change: "OPC UA adapters where missing" },
   { name: "Event backbone", does: "Carries custody, status and transport events between areas, on topics by ISA-95 level (site, area, line)", owner: "IT/OT", change: "An on-prem broker", isNew: true, wh: true },
@@ -462,8 +467,8 @@ export const ORDER_JSON = `{
   "priority": "P2",
   "neededBy": "2026-12-08T14:00:00+01:00",
   "items": [
-    { "lot": "urn:epc:class:lgtin:4012345.010442.L2311-07", "qty": 25, "uom": "KGM" },
-    { "lot": "urn:epc:class:lgtin:4012345.020817.L2402-11", "qty": 1.2, "uom": "KGM" }
+    { "lot": "urn:epc:class:lgtin:4012345.010458.L2410-05", "qty": 0.1, "uom": "KGM" },
+    { "lot": "urn:epc:class:lgtin:4012345.020817.L2402-11", "qty": 0.15, "uom": "KGM" }
   ],
   "container": { "id": "urn:epc:id:grai:4012345.00001.CARTW07", "seal": "T-77104" },
   "from": "urn:epc:id:sgln:4012345.00001.KDX",
@@ -487,7 +492,7 @@ export const EVENT_JSON = `{
   "disposition": "in_transit",
   "epcList": ["urn:epc:id:grai:4012345.00001.CARTW07"],
   "quantityList": [
-    { "epcClass": "urn:epc:class:lgtin:4012345.010442.L2311-07", "quantity": 25, "uom": "KGM" },
+    { "epcClass": "urn:epc:class:lgtin:4012345.010458.L2410-05", "quantity": 0.1, "uom": "KGM" },
     { "epcClass": "urn:epc:class:lgtin:4012345.020817.L2402-11", "quantity": 1.2, "uom": "KGM" }
   ],
   "readPoint": { "id": "urn:epc:id:sgln:4012345.00001.KDX" },
@@ -556,7 +561,7 @@ export const EXCEPTION_A = {
   title: "A lot goes on QA hold while its cart is on the way",
   lead: "Status was checked at pick and at release, but it can still change in transit.",
   rows: [
-    { t: "13:31", body: "Cart CART-W-07 is released at 1a with lots L2311-07 and L2402-11, both released.", who: "Warehouse operator, WMS" },
+    { t: "13:31", body: "Cart CART-W-07 is released at 1a with lots L2410-05 and L2402-11, both released.", who: "Warehouse operator, WMS" },
     { t: "13:36", body: "QA puts L2402-11 on hold in ERP after a supplier notice. ERP publishes a status event.", who: "QA" },
     { t: "13:36", body: "WMS blocks the stock. The site orchestrator finds open order TO-004181 with that lot; the MoMa is on its way to airlock MAL-2.", who: "WMS, site orchestrator" },
     { t: "13:37", body: "Fleet management sends the MoMa with the cart to quarantine point Q1. The flow controller and warehouse lead are alerted, and MES is told that staging 2 is late, with the reason.", who: "Fleet management, flow board" },

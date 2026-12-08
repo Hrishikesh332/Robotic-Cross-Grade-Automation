@@ -11,7 +11,8 @@ CONTEXT = ["https://ref.gs1.org/standards/epcis/2.0.0/epcis-context.jsonld",
            {"site": "https://example.org/site-ext/"}]
 
 LOCS = {"KDX": "00001.KDX", "AL-OUT": "00002.MAL2-OUT", "AL-IN": "00002.MAL2-IN", "MAL-2": "00002.MAL2",
-        "L2": "00003.LINE2", "QC-AL": "00004.QCAL", "Q1": "00001.Q1"}
+        "L2": "00003.LINE2", "QC-AL": "00004.QCAL", "Q1": "00001.Q1",
+        "WH-P1": "00001.WHP1", "WH-SAMP": "00001.WHSAMP"}
 
 
 def sgln(loc):
@@ -59,6 +60,11 @@ class Backbone:
 
 def cart_epc(cart):
     return f"urn:epc:id:grai:{GS1}.00{'7' if cart == 'CART-W-07' else '3'}.{cart}"
+
+
+def tote_epc(tote):
+    """Returnable tote: GRAI, like the carts."""
+    return f"urn:epc:id:grai:{GS1}.004.{tote}"
 
 
 def sample_epc():

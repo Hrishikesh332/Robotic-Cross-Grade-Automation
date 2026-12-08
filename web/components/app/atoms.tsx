@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { EXCEPTION_PHASES, PHASE_LABEL, type SimState } from "@/lib/sim";
 
@@ -51,19 +50,7 @@ export function Avatar({ initials, tone = "accent", size = "md" }: { initials: s
   return <span className={`grid shrink-0 place-items-center rounded-full font-semibold ${s} ${CHIP[tone]}`}>{initials}</span>;
 }
 
-/** A connection id that links to its row on the Connections page. */
-export function ConnLink({ id, className = "" }: { id?: string; className?: string }) {
-  if (!id) return null;
-  return (
-    <Link
-      href={`/connections?c=${encodeURIComponent(id)}`}
-      className={`tnum inline-flex rounded border border-line bg-bg px-1.5 py-px font-mono text-[11px] text-muted transition-colors hover:border-accent hover:text-accent ${className}`}
-      title={`Open connection ${id}`}
-    >
-      {id}
-    </Link>
-  );
-}
+export { ConnLink } from "@/components/app/details";
 
 export function Card({ title, aside, children, className = "", pad = true }: { title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (

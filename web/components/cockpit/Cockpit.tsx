@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useSim } from "@/components/sim/SimProvider";
 import {
   Avatar,
@@ -12,6 +12,7 @@ import {
   type Tone,
 } from "@/components/app/atoms";
 import { Icon } from "@/components/app/Icon";
+import { useTechnical } from "@/components/app/details";
 import { RUNS } from "@/lib/connections";
 import {
   ACTIONS,
@@ -33,18 +34,26 @@ import {
 } from "@/lib/sim";
 
 const CAMERA_LABEL: Record<string, string> = {
+  focus: "Follow task",
   overview: "Overview",
+  warehouse: "Warehouse",
+  inventory: "Stock",
   kardex: "Kardex",
   moma: "MoMa",
+  ld90: "LD-90",
   airlock: "Airlock",
   sterimove: "Sterimove",
   line: "Line 2",
   lab: "QC lab",
 };
 const FALLBACK_CAMERAS = [
+  "focus",
   "overview",
+  "warehouse",
+  "inventory",
   "kardex",
   "moma",
+  "ld90",
   "airlock",
   "sterimove",
   "line",
@@ -159,9 +168,14 @@ function StepBar() {
 function Viewport() {
   const { sim, hello, connected, hasFrame, frameRef, send } = useSim();
   const cameras = hello?.cameras?.length ? hello.cameras : FALLBACK_CAMERAS;
-  const cam = sim?.camera ?? "overview";
+  const cam = sim?.camera ?? "focus";
   const phase = sim?.phase;
   const [videoOk, setVideoOk] = useState(true);
+  const screen = useRef<HTMLDivElement>(null);
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void screen.current?.requestFullscreen();
+  };
 
   return (
     <section className="order-1 min-w-0 overflow-hidden rounded-xl border border-line bg-bg lg:order-none">
@@ -190,7 +204,10 @@ function Viewport() {
         <Curveball />
       </header>
       <div className="relative">
-        <div className="relative aspect-video w-full bg-surface-2 lg:max-h-[calc(100dvh-24rem)]">
+        <div
+          ref={screen}
+          className="relative aspect-video w-full bg-surface-2 lg:max-h-[calc(100dvh-24rem)] [&:fullscreen]:max-h-none [&:fullscreen]:bg-black"
+        >
           {connected ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element -- live JPEG frames from the simulation */}
@@ -205,6 +222,15 @@ function Viewport() {
                 </p>
               )}
               {phase && <PhaseOverlay sim={sim} />}
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label="Toggle full screen"
+                title="Full screen"
+                className="absolute right-2.5 top-2.5 rounded-lg bg-white/90 p-1.5 text-ink shadow-sm backdrop-blur hover:bg-white"
+              >
+                <Icon name="expand" />
+              </button>
             </>
           ) : videoOk ? (
             <video
@@ -579,7 +605,7 @@ function NextAction() {
           { label: "Order", value: "24-117 · PI01" },
           { label: "Resource", value: "LINE-2" },
           { label: "Kit", value: "2 of 3" },
-          { label: "Lots", value: "L2311-07 · L2402-11" },
+          { label: "Lots", value: "L2410-05 · L2402-11" },
         ]}
         footer={
           <>
@@ -951,7 +977,9 @@ function RunSnapshot() {
 
 function ActivityFeed() {
   const { msgs, connected } = useSim();
-  const [layer, setLayer] = useState("All");
+  const [technical] = useTechnical();
+  const [picked, setLayer] = useState("All");
+  const layer = technical ? picked : "All";
   const rows = useMemo(() => {
     const list =
       layer === "All"
@@ -969,6 +997,7 @@ function ActivityFeed() {
             · {msgs.length} messages
           </span>
         </h2>
+        {technical && (
         <label className="flex items-center gap-2 text-xs text-muted">
           Layer
           <select
@@ -982,6 +1011,7 @@ function ActivityFeed() {
             ))}
           </select>
         </label>
+        )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {rows.length === 0 ? (
@@ -995,7 +1025,7 @@ function ActivityFeed() {
             {rows.map((m, i) => (
               <li
                 key={m.seq}
-                className={`grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-3 px-4 py-1.5 text-[13px] sm:grid-cols-[2.75rem_10.5rem_minmax(0,1fr)_auto] sm:items-center ${i === 0 ? "anim-toast bg-accent-soft/40" : ""}`}
+                className={`grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-3 px-4 py-1.5 text-[13px] sm:items-center ${technical ? "sm:grid-cols-[2.75rem_10.5rem_minmax(0,1fr)_auto]" : "sm:grid-cols-[2.75rem_10.5rem_minmax(0,1fr)]"} ${i === 0 ? "anim-toast bg-accent-soft/40" : ""}`}
               >
                 <span className="tnum font-mono text-[11px] text-muted">
                   {fmtT(m.t)}
@@ -1007,10 +1037,12 @@ function ActivityFeed() {
                   <span className="text-ink">{humanKind(m.kind)}</span> ·{" "}
                   {m.summary}
                 </span>
-                <span className="col-start-2 flex items-center gap-1.5 sm:col-start-auto">
-                  <Std s={m.standard} />
-                  <ConnLink id={m.conn} />
-                </span>
+                {technical && (
+                  <span className="col-start-2 flex items-center gap-1.5 sm:col-start-auto">
+                    <Std s={m.standard} />
+                    <ConnLink id={m.conn} />
+                  </span>
+                )}
               </li>
             ))}
           </ul>

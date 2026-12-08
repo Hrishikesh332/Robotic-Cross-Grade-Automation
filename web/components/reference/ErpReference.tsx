@@ -22,7 +22,7 @@ function Conn({ id }: { id: string }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
       {id.split(/[ ,]+/).filter(Boolean).map((x) => (
-        <ConnLink key={x} id={x} />
+        <ConnLink key={x} id={x} always />
       ))}
     </span>
   );
@@ -120,8 +120,8 @@ export function ErpReference() {
             <thead>
               <tr className="border-b border-ink text-xs text-muted">
                 <th className="py-2 pr-4 font-medium">Moment</th>
-                <th className="py-2 pr-4 font-medium">M-10442 / L2311-07 (25 kg)</th>
-                <th className="py-2 font-medium">M-20817 / L2402-11 (1.2 kg)</th>
+                <th className="py-2 pr-4 font-medium">M-10458 / L2410-05 (0.10 kg)</th>
+                <th className="py-2 font-medium">M-20817 / L2402-11 (0.15 kg)</th>
               </tr>
             </thead>
             <tbody>

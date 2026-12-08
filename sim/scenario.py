@@ -9,7 +9,9 @@ from __future__ import annotations
 import math
 
 import scene
+import warehouse
 from control import latch_off, latch_on
+from sitedata import DATA as SITE, RECIPE, ZONES, condition_text, date_check, limit_text, param, recipe_param
 from layers import Bus
 from layers.backbone import Backbone
 from layers.building import Building
@@ -25,36 +27,70 @@ from layers.wcs import WCS
 from layers.wms import WMS
 from world import World
 
-MOMA, STERI, KARDEX, HPLC = "YUMI-MOMA-1", "STERIMOVE-1", "KARDEX-1", "HPLC-1"
-CAMERAS = ["overview", "kardex", "moma", "airlock", "sterimove", "line", "lab"]
+MOMA, STERI, KARDEX, HPLC, LD = "YUMI-MOMA-1", "STERIMOVE-1", "KARDEX-1", "HPLC-1", "LD90-1"
+CAMERAS = ["focus", "overview", "warehouse", "inventory", "kardex", "moma", "ld90", "airlock", "sterimove", "line", "lab"]
 ROBOTS = [
     {"id": MOMA, "model": "ABB YuMi IRB 14000 on mobile base", "vendor": "ABB"},
+    {"id": LD, "model": "Omron LD-90 with roller top (warehouse AMR)", "vendor": "Omron"},
     {"id": STERI, "model": "Stäubli Sterimove cleanroom AMR", "vendor": "Stäubli"},
     {"id": KARDEX, "model": "Kardex Remstar vertical lift module", "vendor": "Kardex"},
     {"id": HPLC, "model": "HPLC system (at-line QC lab)", "vendor": "Lab instrument"},
 ]
 DEFAULT_USERS = {"1a": "wh-op-017", "1c": "line-op-022", "2a": "line-op-022", "2b": "qc-coord-004", "3": "qc-rev-011",
                  "Q1": "wh-op-017"}
+_, _RT_DATE, _RT_DAYS = date_check("L2402-11")
 AWAIT = {
     "1a": ("Warehouse operator", "Release cart to transport",
            [("Cart CART-W-07, seal T-77104", "scanned"), ("Lots scanned", "2 of 2"),
-            ("Lot status L2311-07 / L2402-11", "RELEASED / RELEASED"), ("Destination", "Line 2 via MAL-2")]),
+            ("Handling units", "HU-24117-01, HU-24117-02 (KC-40)"),
+            ("Gross mass per item", "0.175 / 0.225 kg (YuMi limit 0.45 kg)"),
+            ("Lot status L2410-05 / L2402-11", "RELEASED / RELEASED"),
+            ("Retest L2402-11", f"{_RT_DATE}: {_RT_DAYS} days left, after planned goods issue"),
+            ("Kardex zone WH-AMB", f"20.4 °C, 41 % RH (limit {condition_text('SC-CRT')})"),
+            ("Destination", "Line 2 via MAL-2")]),
     "1c": ("Line operator", "Accept delivery at Line 2",
-           [("Seal T-77104", "intact"), ("Identity M-10442 / M-20817", "matched"), ("Airlock cycle record 1b", "complete"),
+           [("Seal T-77104", "intact"), ("Identity M-10458 / M-20817", "matched"),
+            ("Airlock cycle record 1b", f"complete: {RECIPE['id']} v{RECIPE['version']}, all values in range"),
+            ("Out-of-storage time", f"0 h 41 min (limit {limit_text(param('E2', 'Out-of-storage time'))})"),
             ("Order", "24-117, kit 2 of 3")]),
     "2a": ("Line operator", "Release sample to transport",
            [("Sample S-24117-012", "labelled, 3 vials"), ("Box seal T-77120", "locked"), ("Test plan", "IPC-07"),
+            ("Temperature logger", f"running, interval {limit_text(param('G2', 'Logger interval'))}"),
             ("Priority", "P1 to QC-AL")]),
     "2b": ("QC sample coordinator", "Accept sample at QC-AL",
-           [("Seal T-77120", "intact"), ("Transit temperature", "20.8–21.6 °C, in range"), ("Sample ID matches LIMS", "yes"),
-            ("Time since sampling", "under 10 min")]),
+           [("Seal T-77120", "intact"),
+            ("Transit temperature", f"20.8–21.6 °C (limit {limit_text(param('G3', 'Transit temperature'))})"),
+            ("Sample ID matches LIMS", "yes"),
+            ("Time since sampling", f"under 10 min (limit {limit_text(param('G3', 'Time since sampling'))})")]),
     "3": ("QC reviewer", "Review and approve result",
-          [("Assay (ASSAY-12)", "99.1 % (spec 98.0–102.0)"), ("System suitability", "passed"), ("Audit trail", "reviewed"),
-           ("Instrument HPLC-1", "qualified")]),
+          [("Assay (ASSAY-12)", f"99.1 % (spec {limit_text(param('H3', 'Assay'))})"),
+           ("System suitability", "RSD 0.6 %, symmetry 1.1, plates 8,400: passed"), ("Audit trail", "reviewed"),
+           ("Instrument HPLC-1", "qualified, PQ valid to 2027-04-08")]),
     "Q1": ("Warehouse operator", "Accept cart into quarantine Q1",
            [("Cart CART-W-07", "at Q1"), ("Lot L2402-11", "QA HOLD"), ("Seal T-77104", "intact")]),
 }
+
+
+def airlock_record(repeated):
+    """1b cycle record: the validated recipe and the value measured for each parameter."""
+    m = RECIPE["measured"]
+    return {"airlock": "MAL-2", "recipe": RECIPE["id"], "version": RECIPE["version"],
+            "agent": RECIPE["agent"], "wipe": RECIPE["wipe"], "repeated": repeated, "result": "PASS",
+            "steps": [
+                {"step": "PRECHECK", "dpVsWarehousePa": m["dpOuter"], "limit": limit_text(recipe_param("PRECHECK", "Pressure MAL-2 vs warehouse")), "result": "PASS"},
+                {"step": "SPRAY", "pressureBar": m["sprayBar"], "limit": limit_text(recipe_param("SPRAY", "Spray pressure")), "result": "PASS"},
+                {"step": "CONTACT", "minutes": m["contactMin"], "limit": limit_text(recipe_param("CONTACT", "Contact time")), "result": "PASS"},
+                {"step": "WIPE", "result": "PASS"},
+                {"step": "UNPACK", "outerLayer": "removed to CNC waste", "result": "PASS"},
+                {"step": "PURGE", "minutes": m["purgeMin"], "particles05PerM3": m["particles05"], "particles5PerM3": m["particles5"],
+                 "limit": limit_text(recipe_param("PURGE", "Particles ≥ 0.5 µm")), "dpGradeDvsMal2Pa": m["dpInner"], "result": "PASS"},
+                {"step": "TRANSFER", "cart": "CART-D-03", "result": "PASS"}],
+            "room": {"tempC": m["tempC"], "rh": m["rh"], "zone": ZONES["MAL-2"]["grade"]},
+            "simTime": RECIPE["simNote"]}
+
+
 TRAY_OUT = scene.TRAY_IN_Y - scene.TRAY_OUT_Y
+SITE_UOM = {m["id"]: m["uom"] for m in SITE["materials"]}
 ITEMS = (("item_a", "grasp_a"), ("item_b", "grasp_b"))
 
 
@@ -77,7 +113,7 @@ class Scenario:
         self.wcs, self.fleet = WCS(self.bus, self), Fleet(self.bus, self)
         self.building, self.lab = Building(self.bus, self), Lab(self.bus, self)
         self.robots, self.people = Robots(self.bus, self, self.fleet), People(self.bus, self)
-        self.speed, self.auto, self.camera = 1, False, "overview"
+        self.speed, self.auto, self.camera = 1, False, "focus"
         self.store = None       # optional history store (store.py); it only observes
         self.reset(initial=True)
 
@@ -108,7 +144,10 @@ class Scenario:
         self.preemptible = False
         self.unpacked = False
         self.al_step, self.al_end = "IDLE", 0.0
+        self.tote_at = "WH-P1"        # where EWM has handling unit TOTE-0412: WH-P1, LD90-1, WH-SAMP
+        self._strip_status = {}
         self.rs = {MOMA: {"state": "CHARGING", "node": "CH-W", "task": ""},
+                   LD: {"state": "CHARGING", "node": "CH-L", "task": ""},
                    STERI: {"state": "CHARGING", "node": "CH-D", "task": ""},
                    KARDEX: {"state": "STORED", "task": "Tray 14 in storage"},
                    HPLC: {"state": "IDLE", "task": ""}}
@@ -136,6 +175,7 @@ class Scenario:
             self._schedule()
             self.erp.tick(self.t)
             self._auto()
+        self._update_status_labels()
         if self.store:
             self.store.observe()
 
@@ -248,7 +288,7 @@ class Scenario:
 
     def drive(self, rid, waypoints, final_yaw=None, creep=False, node=None, task=None):
         W = self.world
-        nav = W.moma if rid == MOMA else W.steri
+        nav = W.navs[rid]
         W.charging[rid] = False
         self.set_robot(rid, "DRIVING", node=node, task=task)
         nav.go(waypoints, final_yaw, creep)
@@ -271,6 +311,7 @@ class Scenario:
         yield 0.8
         # Step 2: the warehouse prepares the items and asks a robot
         self.wms.c04_task()
+        self.spawn(self.flow_restock(), "restock")
         yield 0.5
         self.set_phase("kardex_present")
         self.wcs.c05_present()
@@ -343,8 +384,7 @@ class Scenario:
         self.checkpoints["1a"] = "done"
         yield from self.airlock_close_outer()
         yield from self.airlock_cycle()
-        record = {"airlock": "MAL-2", "steps": ["SPRAY 6 s", "WIPE 6 s", "UNPACK 5 s", "TRANSFER"],
-                  "repeated": "B" in self.injected, "agent": "H2O2 3 %", "result": "PASS"}
+        record = airlock_record(repeated="B" in self.injected)
         self.building.c22_record(self.backbone, record)
         self.checkpoints["1b"] = "done"
         yield 0.4
@@ -487,6 +527,71 @@ class Scenario:
         self.exception("B", "Airlock spray-cycle fault", "resolved")
         self.set_phase("airlock_cycle")
 
+    # ------------------------------------------------------------ in the warehouse at the same time: LD-90 restock
+    def flow_restock(self):
+        """EWM restocks the dispensing booth for kit 3 of 3; the Omron LD-90 carries the tote (W1 to W5)."""
+        W, P = self.world, warehouse.POSES
+        yield 0.6
+        self.wms.w1_replenish()
+        self.order("WT-7790", "WH-P1 → dispensing booth WH-SAMP", LD, "RELEASED")
+        yield 0.4
+        self.fleet.w2_ld_order()
+        self.order("WT-7790", "WH-P1 → dispensing booth WH-SAMP", LD, "IN_TRANSIT")
+        yield from self.drive(LD, [P["WH-P1"][:2]], P["WH-P1"][2], node="WH-P1", task="To the WH-P1 pick face for TOTE-0412")
+        self.set_robot(LD, "LOADING", task="Roller transfer: TOTE-0412 onto the deck")
+        yield from W.tote_onto_ld()
+        self.tote_at = LD
+        self.set_robot(LD, task="TOTE-0412 loaded, 50 KC-40")
+        self.robots.w3_ld_loaded()
+        yield 0.3
+        ax, ay = warehouse.X_AISLE
+        yield from self.drive(LD, [(ax, ay, "rev"), P["WH-SAMP"][:2]], P["WH-SAMP"][2], node="WH-SAMP",
+                              task="TOTE-0412 to the dispensing booth")
+        self.set_robot(LD, "UNLOADING", task="Roller transfer into the WH-SAMP hatch")
+        yield from W.tote_to_hatch()
+        self.robots.w4_ld_delivered()
+        self.order("WT-7790", "WH-P1 → dispensing booth WH-SAMP", LD, "DELIVERED")
+        yield 0.3
+        self.fleet.w5_ld_confirm()
+        self.tote_at = "WH-SAMP"
+        yield 0.2
+        self.wms.w6_tote_relocated(self.backbone)
+        self.spawn(W.tote_to_bench(), "tote-bench")
+        cx, cy, cyaw = P["CH-L"]
+        yield from self.drive(LD, [(ax, ay), (cx, cy, "rev")], cyaw, node="CH-L", task="Back to its charger")
+        W.charging[LD] = True
+        self.set_robot(LD, "CHARGING", task="")
+
+    def stock(self):
+        """Live stock by location: site_data.json lots, ERP batch status, and where TOTE-0412 is."""
+        held = {b["batch"] for b in self.erp.batches if b["status"] == "restricted"}
+        out = []
+        for lot in SITE["lots"]:
+            row = {"location": lot["location"], "lot": lot["lot"], "material": lot["material"], "qty": lot["qty"],
+                   "uom": SITE_UOM.get(lot["material"]), "status": "blocked" if lot["lot"] in held else lot["status"]}
+            if lot["lot"] == warehouse.TOTE_LOT and self.tote_at != "WH-P1":
+                row["qty"] = lot["qty"] - warehouse.TOTE_QTY
+                out.append(row)
+                out.append({**row, "location": self.tote_at, "qty": warehouse.TOTE_QTY, "hu": warehouse.TOTE_ID})
+                continue
+            out.append(row)
+        return out
+
+    def _update_status_labels(self):
+        """Colour each lot's shelf label by its live status (a QA hold turns it red)."""
+        held = {b["batch"] for b in self.erp.batches if b["status"] == "restricted"}
+        m = self.world.m
+        for lot in SITE["lots"]:
+            st = "blocked" if lot["lot"] in held else lot["status"]
+            if self._strip_status.get(lot["lot"]) == st:
+                continue
+            self._strip_status[lot["lot"]] = st
+            try:
+                gid = m.geom(f"st_{lot['lot']}").id
+            except KeyError:
+                continue            # lots in the Kardex have no shelf label
+            m.geom_rgba[gid] = warehouse.STATUS_RGBA[st]
+
     # ------------------------------------------------------------ steps 5 to 8: sample to the at-line QC lab
     def flow_sample(self):
         W = self.world
@@ -582,9 +687,10 @@ class Scenario:
         m_route += [(2.6, 0.0), (1.0, -0.4), (1.0, -1.6, "rev")]
         s_route = [(20.9, 0.25, "rev")] if sx > 20 else ([(18.6, 1.1, "rev")] if sy > 1.0 else [])
         s_route += [(17.6, -0.9), (17.6, -2.6, "rev")]
+        restock = next((p for p in self.procs if p.name == "restock"), None)
         p1 = self.spawn(self.drive(MOMA, m_route, math.pi / 2, node="CH-W", task="Empty CART-W-07 back, to charger"), "ret-m")
         p2 = self.spawn(self.drive(STERI, s_route, math.pi / 2, node="CH-D", task="To charger"), "ret-s")
-        yield lambda: p1 not in self.procs and p2 not in self.procs
+        yield lambda: p1 not in self.procs and p2 not in self.procs and restock not in self.procs
         for rid in (MOMA, STERI):
             W.charging[rid] = True
             self.set_robot(rid, "CHARGING", task="")
@@ -744,7 +850,7 @@ class Scenario:
     def robot_list(self):
         W = self.world
         out = []
-        for rid, kind, nav in ((MOMA, "MOMA", W.moma), (STERI, "AMR", W.steri)):
+        for rid, kind, nav in ((MOMA, "MOMA", W.moma), (LD, "AMR", W.ld), (STERI, "AMR", W.steri)):
             x, y, yaw = nav.pose()
             r = self.rs[rid]
             st = r["state"]
@@ -766,4 +872,4 @@ class Scenario:
                 "checkpoints": dict(self.checkpoints), "awaiting": list(self.awaiting), "robots": self.robot_list(),
                 "doors": [{"id": d, "state": self.door_state(d)} for d in ("AL-OUT", "AL-IN")],
                 "airlock": {"step": self.al_step, "remaining": round(max(0.0, self.al_end - self.t), 1)},
-                "lots": lots, "exceptions": [dict(e) for e in self.exceptions], "erp": self.erp.snapshot()}
+                "lots": lots, "stock": self.stock(), "exceptions": [dict(e) for e in self.exceptions], "erp": self.erp.snapshot()}

@@ -13,6 +13,8 @@ export type HelloRobot = { id: string; model: string; vendor: string };
 export type Hello = { type: "hello"; version?: number; scenario?: string; cameras?: string[]; robots?: HelloRobot[] };
 export type Order = { id: string; leg?: string; carrier?: string; status?: string; priority?: string };
 export type Awaiting = { checkpoint: string; role?: string; title?: string; checks?: { label: string; value: string }[] };
+/** One lot at one location, live: site master data, ERP batch status and where the LD-90's tote is. */
+export type StockRow = { location: string; lot: string; material: string; qty: number; uom?: string; status: string; hu?: string };
 export type RobotState = { id: string; kind?: string; x?: number; y?: number; yaw?: number; battery?: number; state?: string; node?: string; task?: string };
 export type Erp = {
   processOrder?: { id: string; type?: string; status: string; resource?: string; reservation?: string } | null;
@@ -37,6 +39,7 @@ export type SimState = {
   doors?: { id: string; state: string }[];
   airlock?: { step: string; remaining?: number };
   lots?: { lot: string; material?: string; status: string }[];
+  stock?: StockRow[];
   exceptions?: { id: string; title?: string; status?: string }[];
   erp?: Erp | null;
   history?: { recording?: boolean; runId?: number | null; db?: string } | null;
@@ -108,7 +111,7 @@ export const PHASE_LABEL: Record<string, string> = {
 };
 
 export const PHASE_STORY: Record<string, string> = {
-  order_released: "ERP released 24-117. MES and EWM plan the kit.",
+  order_released: "ERP released 24-117. MES and EWM plan the kit; the LD-90 restocks the dispensing booth.",
   kardex_present: "The Kardex brings tray 14 to the access opening.",
   picking: "The YuMi MoMa picks both lots onto CART-W-07.",
   to_airlock: "The MoMa tows CART-W-07 to airlock MAL-2.",
@@ -248,6 +251,7 @@ export function shortLabel(m: Msg) {
 export function deviceOf(m: Msg): string | null {
   const s = m.summary ?? "";
   if (/KARDEX/i.test(s)) return "KARDEX-1";
+  if (/LD90|LD-90|OMRON/i.test(s)) return "LD90-1";
   if (/YUMI|MOMA/i.test(s)) return "YUMI-MOMA-1";
   if (/STERIMOVE/i.test(s)) return "STERIMOVE-1";
   if (/HPLC/i.test(s)) return "HPLC-1";

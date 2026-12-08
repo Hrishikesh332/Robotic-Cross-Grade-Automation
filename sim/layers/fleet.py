@@ -1,4 +1,4 @@
-"""Fleet management (level 3): one queue for both vendors (ABB, Staubli); VDA 5050 orders, order updates, states."""
+"""Fleet management (level 3): one queue for three vendors (ABB, Staubli, Omron); VDA 5050 orders, order updates, states."""
 from __future__ import annotations
 
 import math
@@ -9,14 +9,14 @@ from . import Layer, iso
 from .backbone import cart_epc, sample_epc
 
 VDA_VERSION = "2.1.0"
-AGVS = {"YUMI-MOMA-1": "ABB", "STERIMOVE-1": "Staubli"}
+AGVS = {"YUMI-MOMA-1": "ABB", "STERIMOVE-1": "Staubli", "LD90-1": "Omron"}
 
 
 def vda_topic(rid, what):
     return f"uagv/v2/{AGVS[rid]}/{rid}/{what}"
 
 class Fleet(Layer):
-    """Fleet manager: one queue for ABB and Staubli robots; VDA 5050 orders and order updates."""
+    """Fleet manager: one queue for ABB, Staubli and Omron robots; VDA 5050 orders and order updates."""
     name = "Fleet"
 
     def __init__(self, bus, ctx):
@@ -44,7 +44,7 @@ class Fleet(Layer):
             if i:
                 es.append({"edgeId": f"{ns[i - 1]['nodeId']}->{n}", "sequenceId": 2 * i - 1, "released": True,
                            "startNodeId": ns[i - 1]["nodeId"], "endNodeId": n,
-                           "maxSpeed": max_speed or (0.6 if rid == "YUMI-MOMA-1" else 0.75), "actions": []})
+                           "maxSpeed": max_speed or {"YUMI-MOMA-1": 0.6, "STERIMOVE-1": 0.75}.get(rid, 1.0), "actions": []})
         return {**self._hdr(rid), "orderId": order_id, "orderUpdateId": update_id, "nodes": ns, "edges": es}
 
     @staticmethod
@@ -53,19 +53,22 @@ class Fleet(Layer):
                 "actionParameters": [{"key": k, "value": v} for k, v in params.items()]}
 
     def c09_pick_order(self):
-        acts = {"KDX": [self.action("pick", "pick-1", loadId="L2311-07", source="KDX-T14-A", target="CART-W-07/slot1"),
-                        self.action("pick", "pick-2", loadId="L2402-11", source="KDX-T14-B", target="CART-W-07/slot2")]}
+        acts = {"KDX": [self.action("pick", "pick-1", loadId="HU-24117-01", loadType="KC-40", lot="L2410-05", weight=0.175,
+                                    source="KDX-T14-A", target="CART-W-07/slot1"),
+                        self.action("pick", "pick-2", loadId="HU-24117-02", loadType="KC-40", lot="L2402-11", weight=0.225,
+                                    source="KDX-T14-B", target="CART-W-07/slot2")]}
         o = self.order("YUMI-MOMA-1", "WT-7781", 0, [("CH-W",) + scene.POSES["CH-W"], ("KDX",) + scene.POSES["KDX"]], acts)
         o["nodes"][0]["actions"] = [self.action("dockLoad", "dock-1", "SOFT", loadId="CART-W-07")]
         self.send("C09", o, vda_topic("YUMI-MOMA-1", "order"))
 
     def c11_confirm(self):
-        self.send("C11", {"taskId": "WT-7781/7782", "status": "CONFIRMED", "lotsScanned": ["L2311-07", "L2402-11"],
+        self.send("C11", {"taskId": "WT-7781/7782", "status": "CONFIRMED", "lotsScanned": ["L2410-05", "L2402-11"],
+                          "handlingUnits": ["HU-24117-01", "HU-24117-02"],
                           "cart": "CART-W-07"}, "site/fleet/task-status")
 
     def c17_tow_order(self):
-        acts = {"AL-OUT": [self.action("drop", "drop-1", loadId="L2311-07", target="MAL-2/table"),
-                           self.action("drop", "drop-2", loadId="L2402-11", target="MAL-2/table")]}
+        acts = {"AL-OUT": [self.action("drop", "drop-1", loadId="HU-24117-01", target="MAL-2/table"),
+                           self.action("drop", "drop-2", loadId="HU-24117-02", target="MAL-2/table")]}
         o = self.order("YUMI-MOMA-1", "TO-004181", 0, [("KDX",) + scene.POSES["KDX"], ("X-W1", 2.6, 0.0, 0.0),
                                                        ("AL-OUT",) + scene.POSES["AL-OUT"]], acts)
         self.send("C17", o, vda_topic("YUMI-MOMA-1", "order"))
@@ -107,8 +110,9 @@ class Fleet(Layer):
     def s09_arriving(self, backbone):
         ev = backbone.object_event("arriving", "in_progress", "QC-AL", epcs=[sample_epc()], lots=[],
                                    sensor={"sensorMetadata": {"time": iso(self.t)},
-                                           "sensorReport": [{"type": "Temperature", "minValue": 20.8, "maxValue": 21.6, "uom": "CEL"}]},
-                                   extra={"site:checkpoint": "2b", "site:carrier": "STERIMOVE-1", "site:transitTemp": "20.8–21.6 °C"})
+                                           "sensorReport": [{"type": "Temperature", "minValue": 20.8, "maxValue": 21.6, "uom": "CEL"},
+                                                            {"type": "RelativeHumidity", "minValue": 38, "maxValue": 42, "uom": "P1"}]},
+                                   extra={"site:checkpoint": "2b", "site:carrier": "STERIMOVE-1", "site:transitTemp": "20.8–21.6 °C", "site:transitLimit": "15–25 °C, ≤ 60 min"})
         self.send("S09", ev, "site/backbone/epcis/events")
         self.bus.custody("2b", ev)
 
@@ -123,3 +127,18 @@ class Fleet(Layer):
         o = self.order("YUMI-MOMA-1", "TO-004181", 1, [from_node, ("X-Q", 4.5, -3.15, 0.0), ("Q1",) + scene.POSES["Q1"]],
                        {"Q1": [self.action("drop", "quarantine", loadId="CART-W-07")]})
         self.send("A5", o, vda_topic("YUMI-MOMA-1", "order"))
+
+    # ---------------------------------------------------------------- in the warehouse at the same time: LD-90 restock
+    def w2_ld_order(self):
+        acts = {"WH-P1": [self.action("pick", "pick-tote", loadId="TOTE-0412", loadType="EURO_TOTE_600x400",
+                                      lot="KC40-2609", qty=50, weight=4.6, source="WH-P1/pick-face")],
+                "WH-SAMP": [self.action("drop", "drop-tote", loadId="TOTE-0412", target="WH-SAMP/hatch")],
+                "CH-L": [self.action("startCharging", "charge-ld", "SOFT")]}
+        o = self.order("LD90-1", "WT-7790", 0, ["CH-L", "WH-P1", ("X-L1", -2.1, 2.45, 3.1416), "WH-SAMP",
+                                               ("X-L1", -2.1, 2.45, 0.0), "CH-L"], acts)
+        self.send("W2", o, vda_topic("LD90-1", "order"))
+
+    def w5_ld_confirm(self):
+        self.send("W5", {"taskId": "WT-7790", "status": "CONFIRMED", "handlingUnit": "TOTE-0412", "lot": "KC40-2609",
+                         "qty": 50, "uom": "pc", "from": "WH-P1", "to": "WH-SAMP", "resource": "LD90-1",
+                         "scan": "TOTE-0412 scanned at the hatch"}, "site/fleet/task-status")

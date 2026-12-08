@@ -626,8 +626,8 @@ footer p{font-size:14px}
   "priority": "P2",
   "neededBy": "2026-12-08T14:00:00+01:00",
   "items": [
-    { "lot": "urn:epc:class:lgtin:4012345.010442.L2311-07", "qty": 25, "uom": "KGM" },
-    { "lot": "urn:epc:class:lgtin:4012345.020817.L2402-11", "qty": 1.2, "uom": "KGM" }
+    { "lot": "urn:epc:class:lgtin:4012345.010458.L2410-05", "qty": 0.1, "uom": "KGM" },
+    { "lot": "urn:epc:class:lgtin:4012345.020817.L2402-11", "qty": 0.15, "uom": "KGM" }
   ],
   "container": { "id": "urn:epc:id:grai:4012345.00001.TT0518", "seal": "T-77104" },
   "from": "urn:epc:id:sgln:4012345.00001.WH-DOCK-3",
@@ -651,7 +651,7 @@ footer p{font-size:14px}
   "disposition": "in_transit",
   "epcList": ["urn:epc:id:grai:4012345.00001.TT0518"],
   "quantityList": [
-    { "epcClass": "urn:epc:class:lgtin:4012345.010442.L2311-07", "quantity": 25, "uom": "KGM" },
+    { "epcClass": "urn:epc:class:lgtin:4012345.010458.L2410-05", "quantity": 0.1, "uom": "KGM" },
     { "epcClass": "urn:epc:class:lgtin:4012345.020817.L2402-11", "quantity": 1.2, "uom": "KGM" }
   ],
   "readPoint": { "id": "urn:epc:id:sgln:4012345.00001.WH-DOCK-3" },
@@ -747,7 +747,7 @@ footer p{font-size:14px}
       <h3>A lot goes on QA hold while its tote is on the way</h3>
       <p>Status was checked at pick and at dispatch, but it can still change in transit.</p>
       <ol class="tl">
-        <li><time>13:31</time><div>Tote TT-0518 is released at 1a with lots L2311-07 and L2402-11, both released.<span class="by">Warehouse operator, WMS</span></div></li>
+        <li><time>13:31</time><div>Tote TT-0518 is released at 1a with lots L2410-05 and L2402-11, both released.<span class="by">Warehouse operator, WMS</span></div></li>
         <li><time>13:36</time><div>QA puts L2402-11 on hold in ERP after a supplier notice. ERP publishes a status event.<span class="by">QA</span></div></li>
         <li><time>13:36</time><div>WMS blocks the stock. The site orchestrator finds open order TO-004181 with that lot, still queued at the airlock.<span class="by">WMS, site orchestrator</span></div></li>
         <li><time>13:37</time><div>The robot is diverted to the warehouse quarantine point. The flow controller and warehouse lead are alerted, and MES is told that kit 2 is late, with the reason.<span class="by">Fleet management, flow board</span></div></li>

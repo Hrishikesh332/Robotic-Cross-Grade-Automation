@@ -23,6 +23,7 @@ Two robot vendors (ABB, Stäubli) run under **one fleet management** over VDA 50
 - **ABB YuMi IRB 14000**: from the open `yumi_description` URDF (BSD) with its meshes, converted to MJCF, with position actuators on all 14 arm joints and the two grippers. Mounted on a column on a differential-drive base (base modelled on the mobile-YuMi concept: about 0.75 x 0.55 x 0.35 m).
 - **Stäubli Sterimove**: modelled to its published footprint (804 x 701 x 575 mm), stainless body, four hygienic wheels, green status light strip, docking pins on top to carry a cart.
 - **Kardex Remstar VLM**: tall cabinet (about 2.0 x 1.4 x 3.2 m), internal lift carriage and a tray that extends at the access opening (prismatic joints).
+- **Omron LD-90**: modelled to its published footprint (699 x 500 x 383 mm, payload 90 kg) with a roller top for one 600 x 400 mm tote; differential drive, safety-scanner windows, light ring. It works in the warehouse only (see version 5).
 - Physics everywhere: wheels, joints, totes and items are rigid bodies with mass and friction. Carts dock with an equality constraint that switches on at docking, like a latch. Picking uses the YuMi grippers (an adhesion actuator on the finger pads may help grasp robustness).
 - Text labels and logos are not rendered in the 3D scene; the UI names the equipment.
 
@@ -48,7 +49,7 @@ Every move is driven through the layers. No layer is skipped.
 
 Locations: `KDX` Kardex access opening (MoMa picking position), `CH-W` MoMa charger, `AL-OUT` airlock outer side (cart drop), `AL-IN` airlock clean side (clean cart), `CH-D` Sterimove charger, `L2` Line 2 place of use (checkpoint 1c), `Q1` warehouse quarantine point.
 Doors: `AL-OUT` (outer), `AL-IN` (inner). Carts: `CART-W-07` (warehouse side), `CART-D-03` (clean side).
-IDs: process order `24-117`; transport orders `TO-004181` (MoMa leg) and `TO-004182` (Sterimove leg); seal `T-77104`; lots `L2311-07` (material M-10442) and `L2402-11` (material M-20817), both RELEASED at the start.
+IDs: process order `24-117`; transport orders `TO-004181` (MoMa leg) and `TO-004182` (Sterimove leg); seal `T-77104`; lots `L2410-05` (material M-10458) and `L2402-11` (material M-20817), both RELEASED at the start.
 Cameras: `overview`, `kardex`, `moma` (follows the MoMa), `airlock`, `sterimove` (follows the Sterimove), `line`.
 
 ## Normal flow (phases)
@@ -75,7 +76,7 @@ WebSocket at `ws://127.0.0.1:8765`.
 
 ### Server → client
 
-- **Binary message:** one JPEG frame (960 x 540) from the selected camera, about 20 fps.
+- **Binary message:** one JPEG frame (1920 x 1080) from the selected camera, up to 20 fps.
 - **Text messages**, JSON with a `type`:
 
 ```jsonc
@@ -98,7 +99,7 @@ WebSocket at `ws://127.0.0.1:8765`.
               { "id": "KARDEX-1", "kind": "VLM", "state": "TRAY_PRESENTED", "task": "Tray 14 at access opening" } ],
   "doors": [ { "id": "AL-OUT", "state": "CLOSED" }, { "id": "AL-IN", "state": "CLOSED" } ],
   "airlock": { "step": "IDLE", "remaining": 0 },   // IDLE | LOADING | SPRAY | WIPE | UNPACK | TRANSFER | FAULT
-  "lots": [ { "lot": "L2311-07", "material": "M-10442", "status": "RELEASED" }, { "lot": "L2402-11", "material": "M-20817", "status": "RELEASED" } ],
+  "lots": [ { "lot": "L2410-05", "material": "M-10458", "status": "RELEASED" }, { "lot": "L2402-11", "material": "M-20817", "status": "RELEASED" } ],
   "exceptions": [ { "id": "B", "title": "Airlock spray-cycle fault", "status": "open" } ] }
 
 // every message between layers, in order
@@ -175,7 +176,7 @@ The ERP layer now follows `sim/ERP.md`: SAP S/4HANA as the example, with process
 | S20 | inspection lot `030000004711` status `RREC`, `result: "ASSAY 99.1 %"`, then `UD` |
 | S22 | material doc `4900012877` mvt `261`; both lots `sloc: "24-117"`, `type: "consumed"` |
 | A1 | batch `L2402-11` status `restricted` |
-| A11 | material doc `4900012875` mvt `314` (both lots back to `1000`), then material doc `4900012876` mvt `344` (`L2402-11` `type: "blocked"`); `L2311-07` stays `1000` unrestricted |
+| A11 | material doc `4900012875` mvt `314` (both lots back to `1000`), then material doc `4900012876` mvt `344` (`L2402-11` `type: "blocked"`); `L2410-05` stays `1000` unrestricted |
 
 If exception A is injected before 1a, A11 posts only the `344` (no `314`, because there was no `313`).
 Exception B posts nothing in ERP.
@@ -187,10 +188,10 @@ Exception B posts nothing in ERP.
   "processOrder": { "id": "24-117", "type": "PI01", "status": "REL", "resource": "LINE-2", "reservation": "0091872" },
   "pmr": { "id": "24117", "psa": "PSA-L2", "status": "Kit 2 of 3 called off" },   // null before C02b
   "inspectionLots": [ { "id": "030000004711", "type": "03", "status": "REL", "result": null } ],
-  "batches": [ { "material": "M-10442", "batch": "L2311-07", "status": "unrestricted" },
+  "batches": [ { "material": "M-10458", "batch": "L2410-05", "status": "unrestricted" },
                { "material": "M-20817", "batch": "L2402-11", "status": "unrestricted" } ],
-  "stock": [ { "material": "M-10442", "batch": "L2311-07", "qty": 25,  "uom": "kg", "sloc": "1000", "type": "unrestricted" },
-             { "material": "M-20817", "batch": "L2402-11", "qty": 1.2, "uom": "kg", "sloc": "1000", "type": "unrestricted" } ],
+  "stock": [ { "material": "M-10458", "batch": "L2410-05", "qty": 0.1,  "uom": "kg", "sloc": "1000", "type": "unrestricted" },
+             { "material": "M-20817", "batch": "L2402-11", "qty": 0.15, "uom": "kg", "sloc": "1000", "type": "unrestricted" } ],
   "materialDocs": [ { "id": "4900012871", "mvt": "313", "text": "Stock removal 1000 → 1100 (in transfer)", "t": 52.3, "conn": "C15" } ]
 }
 ```
@@ -201,7 +202,7 @@ The `msg` for each of these connections carries the same document numbers in its
 
 These notes record what the server does where the text above leaves room. Nothing above is removed or renamed.
 
-- **`hello.version` is `3`.** `hello.cameras` is `["overview","kardex","moma","airlock","sterimove","line","lab"]`. `hello.robots` adds `{"id":"HPLC-1","model":"HPLC system (at-line QC lab)","vendor":"Lab instrument"}`.
+- **`hello.version` is `3`.** `hello.cameras` is `["focus","overview","kardex","moma","airlock","sterimove","line","lab"]`. `focus` (follow task) is the default `state.camera`. `hello.robots` adds `{"id":"HPLC-1","model":"HPLC system (at-line QC lab)","vendor":"Lab instrument"}`.
 - **`state.robots`** has four entries:
   - `YUMI-MOMA-1` with kind `MOMA`, and `STERIMOVE-1` with kind `AMR`. Both carry x, y, yaw, battery, state, node and task.
   - `KARDEX-1` with kind `VLM`, and `HPLC-1` with kind `INSTRUMENT`. These two carry state and task only.
@@ -222,7 +223,7 @@ These notes record what the server does where the text above leaves room. Nothin
   - `start` works only from `idle`. After `closed`, send `reset` first.
   - `sign` is used for `1a`, `2a` and `Q1`, `accept` for `1c` and `2b`, and `approve` for `3`.
 - **`seq`** increases across resets, so it is never reused within a server session.
-- **Frames**: JPEG 960 x 540 at 20 fps (measured 20.0 fps at speed 4 on this laptop). The `moma` and `sterimove` cameras are smoothed chase views.
+- **Frames**: JPEG 1920 x 1080, up to 20 fps (measured 17 to 19 fps at speed 4 on this laptop). The `moma` and `sterimove` cameras are smoothed chase views. `focus` zooms in on the current task (Kardex tray, YuMi gripper, airlock, robot on the move, Line 2, sample box, HPLC) and pulls back while the work moves across the site; its easing runs in wall time, so it keeps its pace at speed 2 and 4.
 
 ## Changes, version 4 (history store)
 
@@ -248,7 +249,7 @@ Every run is recorded live in SQLite. This happens in `sim/store.py`; the defaul
 - `exceptions`
 - `transport_orders` (status history)
 - `warehouse_tasks`
-- `equipment_events` (YuMi MoMa, Sterimove, Kardex, HPLC, the airlock doors and the cycle step)
+- `equipment_events` (YuMi MoMa, LD-90, Sterimove, Kardex, HPLC, the airlock doors and the cycle step)
 - `telemetry` (robot x, y, yaw, battery and state, every second of sim time)
 - `erp_material_docs`
 - `erp_stock` (a stock ledger: one row for every change of storage location or stock type)
@@ -257,3 +258,21 @@ Every run is recorded live in SQLite. This happens in `sim/store.py`; the defaul
 **Views:** `v_runs`, `v_stock_now`, `v_custody_chain`.
 
 `history.py` reads the database from the command line. `test_store.py` checks that it is complete.
+
+## Changes, version 5 (the warehouse in depth)
+
+The warehouse grows west to x = -11 m (`sim/warehouse.py`). The east part is unchanged (Kardex, pallet racks, quarantine Q1), so every existing pose, route and message stays the same. The hall adds shelving WH-L1, WH-R2, WH-C1 and WH-C2, spare-part bins MRO-A to MRO-E, the cold room WH-COLD (2–8 °C), the flammables cabinet WH-FLAM, the sampling and dispensing booth WH-SAMP, the pallet bay WH-P1 with an LD-90 pick face, and a goods-receipt dock. The east racks hold WH-PAL-03, WH-PAL-04 and WH-P2, and the quarantine cage holds WH-Q.
+
+**Real stock.** Every lot in `site_data.json` outside the Kardex is drawn at its location, sized from its pack and quantity. Each lot has a status label (green released, yellow quarantine, red blocked), and the simulation recolours it live: in exception A, the rest of L2402-11 in the Kardex is blocked too.
+
+**A third robot.** The Omron LD-90 (`LD90-1`, vendor `Omron`, kind `AMR`) shares the fleet manager with the MoMa and the Sterimove. When EWM creates the kit tasks (C04), it also creates replenishment WT-7790. The LD-90 then carries tote TOTE-0412 (50 KC-40 of lot KC40-2609) from the WH-P1 pick face to the WH-SAMP hatch, for kit 3 of 3, and returns to its charger. Its route uses the west aisle only and shares no node with the MoMa. The task sends five new connections, step `W`: W1 WMS → Fleet transport order, W2 Fleet → LD-90 VDA 5050 order, W3 and W4 LD-90 states (loaded, delivered), and W5 Fleet → WMS confirmation. It is a bin-to-bin move inside storage location 1000, so there is no ERP posting: ERP keeps KC40-2609 at 350 pc in SLoc 1000, and the bin and handling unit are EWM's. So that the lot's trail still has no gap, EWM then publishes W6, WMS → Backbone: an EPCIS 2.0 `stocking` ObjectEvent for TOTE-0412 with 50 pc of KC40-2609, `sourceList` WH-P1 and `destinationList` WH-SAMP, read point WH-SAMP. It goes into the custody record with checkpoint `WH`: a warehouse-internal move, not a hand-over, so nobody signs. W1 to W6 are in `runs.normal`, which now has 65 ids.
+
+**History store.** `warehouse_tasks` now records task records from any EWM message that carries them: C04 (kit picks) and W1 (WT-7790, `conn` W1). With `transport_orders` (WT-7790 RELEASED → IN_TRANSIT → DELIVERED → CLOSED), `equipment_events` and `telemetry` for LD90-1, and the `WH` custody event, the LD-90 move is in the record of every run, aborted runs included. `lot_trace("KC40-2609")` returns it.
+
+**Locations:** `CH-L` LD-90 charger (-2.1, -2.3), `WH-P1` pick face (-2.1, 2.95), `WH-SAMP` booth hatch (-5.2, 2.45).
+
+**`hello`:** `cameras` is `["focus","overview","warehouse","inventory","kardex","moma","ld90","airlock","sterimove","line","lab"]`. `warehouse` is a wide view of the whole warehouse with a compact tag on every location. `inventory` looks at the storage hall, with a tag per location showing its lots, quantities and status. `ld90` follows the LD-90, looking west down its aisle from the east (a fixed azimuth, so the shelving never blocks it). `robots` adds `{"id":"LD90-1","model":"Omron LD-90 with roller top (warehouse AMR)","vendor":"Omron"}`.
+
+**`state`:** `robots` has a third mobile robot, `LD90-1`, with x, y, yaw, battery, state, node and task. `orders` gains `WT-7790`. A new field, `stock`, lists every lot at its location, live: `[{"location":"WH-P1","lot":"KC40-2609","material":"M-30210","qty":300,"uom":"pc","status":"released"}, {"location":"WH-SAMP","lot":"KC40-2609",…,"qty":50,"hu":"TOTE-0412"}, …]`. `status` is `released`, `quarantine` or `blocked` (an ERP batch on QA hold). While the LD-90 carries the tote, its rows have location `LD90-1`.
+
+**Follow task:** while the order is released, `focus` shows the whole warehouse, so the LD-90 setting off and the Kardex are both in view.

@@ -11,12 +11,12 @@ const IDLE: Erp = {
   pmr: null,
   inspectionLots: [],
   batches: [
-    { material: "M-10442", batch: "L2311-07", status: "unrestricted" },
+    { material: "M-10458", batch: "L2410-05", status: "unrestricted" },
     { material: "M-20817", batch: "L2402-11", status: "unrestricted" },
   ],
   stock: [
-    { material: "M-10442", batch: "L2311-07", qty: 25, uom: "kg", sloc: "1000", type: "unrestricted" },
-    { material: "M-20817", batch: "L2402-11", qty: 1.2, uom: "kg", sloc: "1000", type: "unrestricted" },
+    { material: "M-10458", batch: "L2410-05", qty: 0.1, uom: "kg", sloc: "1000", type: "unrestricted" },
+    { material: "M-20817", batch: "L2402-11", qty: 0.15, uom: "kg", sloc: "1000", type: "unrestricted" },
   ],
   materialDocs: [],
 };
@@ -73,6 +73,7 @@ export function ErpDocuments() {
   return (
     <Table
       head={["Material doc", "Mvt", "Meaning", "Text", "Sim time", "Created by"]}
+      technical={[5]}
       empty="No material documents yet. 313 posts at 1a, 315 at 1c, 261 at consumption; 314 and 344 in exception A."
       rows={docs.map((d) => [
         <span key="i" className="font-mono">{d.id}</span>,
@@ -177,7 +178,7 @@ export function ErpInterfaces() {
         const fired = ids.every((x) => runFired.has(x));
         return [
         <span key="f" title={fired ? "Fired in this run" : "Not fired yet"} className={`mt-1 inline-block size-2 rounded-full ${fired ? "bg-ok" : "bg-surface-2 ring-1 ring-line"}`} />,
-        <span key="c" className="inline-flex gap-1">{ids.map((x) => <ConnLink key={x} id={x} />)}</span>,
+        <span key="c" className="inline-flex gap-1">{ids.map((x) => <ConnLink key={x} id={x} always />)}</span>,
         <span key="r" className="whitespace-nowrap">{i.route}</span>,
         i.content,
         <span key="s" className="text-muted">{i.sap}</span>,

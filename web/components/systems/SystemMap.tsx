@@ -8,31 +8,49 @@ import { Icon } from "@/components/app/Icon";
 import { SessionCounter } from "@/components/systems/Connections";
 import { SystemConnections } from "@/components/systems/parts";
 import { CONNECTIONS } from "@/lib/connections";
+import { EQUIPMENT, planDue, stockRows } from "@/lib/site";
 import { deviceOf, fmtT, humanKind, type Msg } from "@/lib/sim";
 
 // ---------- Layout (SVG units) ----------
 
-type MapNode = { id: string; layer: string; label: string; sub: string; x: number; y: number; w: number; h: number; device?: string; page?: string; about: string };
+type MapNode = {
+  id: string;
+  layer: string;
+  label: string;
+  sub: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  device?: string;
+  links?: [href: string, label: string][];
+  /** In the data model, but the simulation sends it no messages yet. */
+  modelOnly?: boolean;
+  about: string;
+};
 
 const H3 = 54;
 const NODES: MapNode[] = [
-  { id: "ERP", layer: "ERP", label: "ERP", sub: "SAP S/4HANA", x: 300, y: 28, w: 300, h: H3, page: "/erp", about: "Plans the order, owns stock value and batch status, keeps the official postings." },
-  { id: "WMS", layer: "WMS", label: "WMS", sub: "SAP EWM", x: 100, y: 128, w: 160, h: H3, page: "/warehouse", about: "Allocates lots by FEFO, creates warehouse tasks, records 1a, raises transport orders." },
-  { id: "MES", layer: "MES", label: "MES", sub: "eBR, Line 2", x: 280, y: 128, w: 160, h: H3, page: "/mes", about: "Runs the order on Line 2, accepts the kit at 1c, releases the sample at 2a." },
-  { id: "LIMS", layer: "LIMS", label: "LIMS", sub: "with QM", x: 460, y: 128, w: 160, h: H3, page: "/qc", about: "Logs the sample, plans the test, records 2b and the approved result at 3." },
-  { id: "QMS", layer: "QMS", label: "QMS", sub: "deviations", x: 640, y: 128, w: 160, h: H3, about: "Receives a deviation draft when an exception needs one." },
-  { id: "WCS", layer: "WCS", label: "WCS", sub: "Kardex Power Pick", x: 100, y: 300, w: 128, h: H3, page: "/warehouse", about: "Drives the Kardex lift and tray for EWM." },
-  { id: "Fleet", layer: "Fleet", label: "Fleet manager", sub: "VDA 5050", x: 244, y: 300, w: 128, h: H3, page: "/warehouse", about: "One queue for both vendors. Sends VDA 5050 orders to the MoMa and the Sterimove." },
-  { id: "Orchestrator", layer: "Orchestrator", label: "Site orchestrator", sub: "timers, holds", x: 388, y: 300, w: 128, h: H3, about: "Watches acceptance timers, lot holds and exceptions, and reroutes when needed." },
-  { id: "Building", layer: "Building", label: "Airlock PLC", sub: "OPC UA", x: 532, y: 300, w: 128, h: H3, about: "Door interlock, transfer table and the spray, wipe and unpack cycle. Records 1b." },
-  { id: "Lab", layer: "Lab", label: "Lab orchestrator", sub: "SiLA 2", x: 676, y: 300, w: 128, h: H3, page: "/qc", about: "Turns the LIMS test plan into instrument runs." },
-  { id: "KARDEX-1", layer: "Robots", device: "KARDEX-1", label: "Kardex VLM", sub: "KARDEX-1", x: 100, y: 418, w: 128, h: H3, page: "/warehouse", about: "Kardex Remstar vertical lift module. Presents tray 14." },
-  { id: "YUMI-MOMA-1", layer: "Robots", device: "YUMI-MOMA-1", label: "YuMi MoMa", sub: "ABB", x: 244, y: 418, w: 128, h: H3, page: "/warehouse", about: "ABB YuMi IRB 14000 on a mobile base. Picks onto the cart and tows it." },
-  { id: "STERIMOVE-1", layer: "Robots", device: "STERIMOVE-1", label: "Sterimove", sub: "Stäubli", x: 388, y: 418, w: 128, h: H3, page: "/warehouse", about: "Stäubli cleanroom AMR. Carries the clean cart and the sample box." },
-  { id: "MAL-2", layer: "Building", device: "MAL-2", label: "Airlock MAL-2", sub: "doors and cycle", x: 532, y: 418, w: 128, h: H3, about: "Automated airlock between the warehouse and Grade D." },
-  { id: "HPLC-1", layer: "Robots", device: "HPLC-1", label: "HPLC-1", sub: "OPC UA LADS", x: 676, y: 418, w: 128, h: H3, page: "/qc", about: "At-line HPLC in the QC lab. Runs method ASSAY-12." },
-  { id: "People", layer: "People", label: "People", sub: "operators, QC, QA", x: 850, y: 28, w: 130, h: H3, page: "/custody", about: "Warehouse operator, line operator, QC coordinator and reviewer, flow controller." },
-  { id: "Custody", layer: "People", label: "Custody app", sub: "handheld signatures", x: 850, y: 128, w: 130, h: H3, page: "/custody", about: "The handheld app. Each signature lands in the system that owns the checkpoint." },
+  { id: "ERP", layer: "ERP", label: "ERP", sub: "SAP S/4HANA", x: 100, y: 28, w: 240, h: H3, links: [["/erp", "ERP"], ["/materials", "Materials"]], about: "Plans the order, owns the material master, stock value and batch status, keeps the official postings." },
+  { id: "QMS", layer: "QMS", label: "QMS", sub: "deviations, CAPA", x: 360, y: 28, w: 130, h: H3, about: "Receives a deviation draft when an exception needs one." },
+  { id: "Identity", layer: "Identity", label: "Identity", sub: "users and training", x: 510, y: 28, w: 130, h: H3, modelOnly: true, about: "People, roles and training. The custody app lets someone sign a checkpoint only if their role and training allow it." },
+  { id: "EAM", layer: "EAM", label: "Asset management", sub: "EAM / CMMS", x: 660, y: 28, w: 150, h: H3, links: [["/maintenance", "Maintenance"]], modelOnly: true, about: "Equipment, maintenance and calibration plans, and maintenance orders. Publishes the equipment gate that MES checks before each step, and asks WMS for spare parts." },
+  { id: "WMS", layer: "WMS", label: "WMS", sub: "SAP EWM", x: 100, y: 128, w: 160, h: H3, links: [["/warehouse", "Warehouse"], ["/materials", "Materials"]], about: "Allocates lots by FEFO, assigns each kit line to a carrier, creates warehouse tasks, records 1a, raises transport orders." },
+  { id: "MES", layer: "MES", label: "MES", sub: "eBR, Line 2", x: 280, y: 128, w: 160, h: H3, links: [["/mes", "MES"], ["/process", "Process"]], about: "Runs the order on Line 2 from the master recipe, checks the equipment gate before each step, accepts the kit at 1c, releases the sample at 2a." },
+  { id: "LIMS", layer: "LIMS", label: "LIMS", sub: "with QM", x: 460, y: 128, w: 160, h: H3, links: [["/qc", "QC"]], about: "Logs the sample, plans the test, records 2b and the approved result at 3." },
+  { id: "WCS", layer: "WCS", label: "WCS", sub: "Kardex Power Pick", x: 100, y: 300, w: 128, h: H3, links: [["/warehouse", "Warehouse"]], about: "Drives the Kardex lift and tray for EWM." },
+  { id: "Fleet", layer: "Fleet", label: "Fleet manager", sub: "VDA 5050", x: 244, y: 300, w: 128, h: H3, links: [["/warehouse", "Warehouse"]], about: "One queue for three vendors. Sends VDA 5050 orders to the MoMa, the LD-90 and the Sterimove, within each robot's payload limits." },
+  { id: "Orchestrator", layer: "Orchestrator", label: "Site orchestrator", sub: "timers, holds, gates", x: 388, y: 300, w: 128, h: H3, about: "Watches acceptance timers, lot holds, equipment gates and exceptions, and reroutes when needed. A fault opens a maintenance order." },
+  { id: "Building", layer: "Building", label: "Airlock PLC", sub: "OPC UA", x: 532, y: 300, w: 128, h: H3, links: [["/process", "Airlock recipe"]], about: "Door interlock, transfer table and the spray, wipe and unpack recipe MAL2-MAT-01. Records 1b." },
+  { id: "Lab", layer: "Lab", label: "Lab orchestrator", sub: "SiLA 2", x: 676, y: 300, w: 128, h: H3, links: [["/qc", "QC"]], about: "Turns the LIMS test plan into instrument runs." },
+  { id: "KARDEX-1", layer: "Robots", device: "KARDEX-1", label: "Kardex VLM", sub: "KARDEX-1", x: 100, y: 418, w: 128, h: H3, links: [["/warehouse", "Warehouse"], ["/maintenance", "Maintenance"]], about: "Kardex Remstar vertical lift module. Presents tray 14." },
+  { id: "YUMI-MOMA-1", layer: "Robots", device: "YUMI-MOMA-1", label: "YuMi MoMa", sub: "ABB", x: 244, y: 418, w: 128, h: H3, links: [["/warehouse", "Warehouse"], ["/maintenance", "Maintenance"]], about: "ABB YuMi IRB 14000 on a mobile base. Picks KC-40 containers up to 0.45 kg onto the cart and tows it." },
+  { id: "STERIMOVE-1", layer: "Robots", device: "STERIMOVE-1", label: "Sterimove", sub: "Stäubli", x: 388, y: 418, w: 128, h: H3, links: [["/warehouse", "Warehouse"], ["/maintenance", "Maintenance"]], about: "Stäubli cleanroom AMR. Carries the clean cart and the sample box." },
+  { id: "MAL-2", layer: "Building", device: "MAL-2", label: "Airlock MAL-2", sub: "doors and cycle", x: 532, y: 418, w: 128, h: H3, links: [["/process", "Airlock recipe"], ["/maintenance", "Maintenance"]], about: "Automated airlock between the warehouse and Grade D." },
+  { id: "LD90-1", layer: "Robots", device: "LD90-1", label: "LD-90", sub: "Omron", x: 820, y: 418, w: 128, h: H3, links: [["/warehouse", "Warehouse"], ["/maintenance", "Maintenance"]], about: "Omron warehouse AMR with a roller top. Restocks the dispensing booth with totes of released stock, in the same fleet queue as the MoMa and the Sterimove." },
+  { id: "HPLC-1", layer: "Robots", device: "HPLC-1", label: "HPLC-1", sub: "OPC UA LADS", x: 676, y: 418, w: 128, h: H3, links: [["/qc", "QC"], ["/maintenance", "Maintenance"]], about: "At-line HPLC in the QC lab. Runs method ASSAY-12." },
+  { id: "People", layer: "People", label: "People", sub: "operators, QC, QA", x: 850, y: 28, w: 130, h: H3, links: [["/custody", "Custody"]], about: "Warehouse operator, line operator, QC coordinator and reviewer, flow controller." },
+  { id: "Custody", layer: "People", label: "Custody app", sub: "handheld signatures", x: 850, y: 128, w: 130, h: H3, links: [["/custody", "Custody"]], about: "The handheld app. Each signature lands in the system that owns the checkpoint." },
 ];
 const BUS = { x: 100, y: 222, w: 880, h: 30 };
 const BY_ID = new Map(NODES.map((n) => [n.id, n]));
@@ -94,6 +112,13 @@ const STATIC = (() => {
   set.set("Custody|People", ["People", "Custody"]);
   return [...set.values()];
 })();
+
+/** Links in DATA_MODEL.md that the simulation does not send yet: drawn dashed. */
+const MODEL_ONLY: [string, string, string][] = [
+  ["EAM", "Backbone", "equipment gate, faults"],
+  ["EAM", "WMS", "spare parts"],
+  ["Identity", "Custody", "roles, training"],
+];
 
 type Live = { key: number; a: string; b: string; m: Msg };
 
@@ -194,6 +219,9 @@ export function SystemMap() {
           {STATIC.map(([a, b]) => (
             <path key={`${a}|${b}`} d={edgePath(a, b).d} fill="none" stroke="var(--line)" strokeWidth={1.25} />
           ))}
+          {MODEL_ONLY.map(([a, b]) => (
+            <path key={`${a}|${b}`} d={edgePath(a, b).d} fill="none" stroke="#b8c0cc" strokeWidth={1.25} strokeDasharray="4 4" />
+          ))}
           {/* Nodes */}
           {NODES.map((n) => {
             const h = hot.get(n.id);
@@ -209,6 +237,7 @@ export function SystemMap() {
                   fill={h === "to" ? "var(--accent-soft)" : "var(--bg)"}
                   stroke={h ? "var(--accent)" : open === n.id ? "var(--ink)" : n.device ? "var(--line)" : "#cfd5dd"}
                   strokeWidth={h ? 2 : 1.25}
+                  strokeDasharray={n.modelOnly && !h && open !== n.id ? "4 3" : undefined}
                   className="transition-[fill,stroke] duration-300"
                 />
                 <text x={n.x + 11} y={n.y + 23} fontSize={13} fontWeight={600} fill="var(--ink)">
@@ -256,7 +285,10 @@ export function SystemMap() {
           </button>
         ))}
       </div>
-      <p className="hidden text-xs text-muted sm:block">Click a system to see its live records and connections. People sign in the custody app; their signature lands in WMS, MES or LIMS.</p>
+      <p className="hidden text-xs text-muted sm:block">
+        Click a system to see its live records and connections. People sign in the custody app; their signature lands in WMS, MES or LIMS. Dashed
+        systems and links are in the data model but not in the simulation yet: {MODEL_ONLY.map(([a, b, what]) => `${BY_ID.get(a)?.label} → ${BY_ID.get(b)?.label ?? "backbone"} (${what})`).join(", ")}.
+      </p>
 
       {open && <Drawer id={open} onClose={() => setOpen(null)} />}
     </div>
@@ -324,6 +356,7 @@ function Drawer({ id, onClose }: { id: string; onClose: () => void }) {
               ))}
             </div>
           )}
+          {id === "EAM" && <EamStatus />}
           {id === "ERP" && erp && (
             <div className="space-y-2 rounded-lg border border-line p-3 text-[13px]">
               <p className="flex items-center justify-between gap-2">
@@ -338,7 +371,9 @@ function Drawer({ id, onClose }: { id: string; onClose: () => void }) {
           )}
           <div>
             <h3 className="mb-2 text-[13px] font-semibold">Latest records</h3>
-            {mine.length ? (
+            {n.modelOnly ? (
+              <p className="text-sm text-muted">The simulation sends this system no messages yet. Its entities and links are in the data model.</p>
+            ) : mine.length ? (
               <ul className="divide-y divide-line rounded-lg border border-line">
                 {mine.map((m) => (
                   <li key={m.seq} className="px-3 py-2 text-[13px]">
@@ -349,7 +384,7 @@ function Drawer({ id, onClose }: { id: string; onClose: () => void }) {
                       </span>
                       <span className="text-muted">{humanKind(m.kind)}</span>
                       <Std s={m.standard} />
-                      <ConnLink id={m.conn} />
+                      <ConnLink id={m.conn} always />
                     </p>
                     <p className="mt-0.5 text-muted">{m.summary}</p>
                   </li>
@@ -359,16 +394,43 @@ function Drawer({ id, onClose }: { id: string; onClose: () => void }) {
               <p className="text-sm text-muted">No messages in this run yet.</p>
             )}
           </div>
-          {!n.device && <SystemConnections system={n.layer} />}
+          {!n.device && !n.modelOnly && <SystemConnections system={n.layer} />}
         </div>
-        {n.page && (
-          <footer className="border-t border-line px-5 py-3">
-            <Link href={n.page} className="text-sm font-medium text-accent hover:underline">
-              Open the {n.page.slice(1).toUpperCase() === "QC" ? "QC" : n.page === "/custody" ? "Custody" : n.page === "/warehouse" ? "Warehouse" : n.label} page →
-            </Link>
+        {!!n.links?.length && (
+          <footer className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-3">
+            {n.links.map(([href, label]) => (
+              <Link key={href} href={href} className="text-sm font-medium text-accent hover:underline">
+                Open {label} →
+              </Link>
+            ))}
           </footer>
         )}
       </aside>
     </>
+  );
+}
+
+// ---------- Asset management status, from the site data ----------
+
+function EamStatus() {
+  const plans = EQUIPMENT.flatMap((e) => e.plans.map((p) => ({ e, p, due: planDue(p) })));
+  const blocked = plans.filter((x) => x.due.tone === "alert" && x.p.gate === "block");
+  const soon = plans.filter((x) => x.due.tone === "warn");
+  const spares = stockRows().filter((r) => r.m.category === "spare" && r.tone !== "ok");
+  const rows: [string, string, "alert" | "warn" | "ok" | "neutral"][] = [
+    ["Equipment", `${EQUIPMENT.length}, ${plans.length} plans`, "neutral"],
+    ["Overdue, blocking use", blocked.map((x) => x.e.id).join(", ") || "none", blocked.length ? "alert" : "ok"],
+    ["Due within 14 days", [...new Set(soon.map((x) => x.e.id))].join(", ") || "none", soon.length ? "warn" : "ok"],
+    ["Spare parts short", spares.map((r) => r.m.id).join(", ") || "none", spares.length ? "warn" : "ok"],
+  ];
+  return (
+    <div className="space-y-2 rounded-lg border border-line p-3 text-[13px]">
+      {rows.map(([k, v, tone]) => (
+        <p key={k} className="flex items-center justify-between gap-3">
+          <span className="text-muted">{k}</span>
+          {tone === "neutral" ? <span>{v}</span> : <Chip tone={tone}>{v}</Chip>}
+        </p>
+      ))}
+    </div>
   );
 }

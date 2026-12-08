@@ -4,6 +4,8 @@ Everything that moves is driven through actuators (wheels, arm joints, grippers,
 carriage, pusher). Equality welds act as latches (cart docks, grasp adhesion, sample box on the
 Sterimove). Two hand-overs by people are animated kinematically, as people are not simulated:
 the line operator putting the sample box on the Sterimove, and the QC coordinator taking it.
+The roller transfers of the LD-90's tote (pick face, booth hatch) and the dispensing operator
+taking it onto the bench are animated the same way.
 The airlock's unpack station removes the outer layers the same way (a machine not modelled in detail).
 
 Skills are generators for the scenario scheduler: they yield a float (wait seconds) or a callable
@@ -17,6 +19,7 @@ import mujoco
 import numpy as np
 
 import scene
+import warehouse
 from control import ARM_HOME, Arm, Axis, DiffDrive, latch_off, latch_on, latched, quintic, wrap, yaw_of
 
 CTRL_DT = 0.01
@@ -44,6 +47,8 @@ class World:
         d.eq_active[:] = m.eq_active0
         self.moma = DiffDrive(m, d, "moma", "moma_wl", "moma_wr", 0.1, 0.44, vmax=0.6, wmax=0.65)
         self.steri = DiffDrive(m, d, "sterimove", "steri_wl", "steri_wr", 0.1, 0.40, vmax=0.75, wmax=0.75)
+        self.ld = DiffDrive(m, d, "ld90", "ld_wl", "ld_wr", 0.1, 0.40, vmax=1.0, wmax=0.9)
+        self.navs = {"YUMI-MOMA-1": self.moma, "STERIMOVE-1": self.steri, "LD90-1": self.ld}
         self.arm = Arm(m, d, "l")
         self.arm_r = Arm(m, d, "r")
         self.lift = Axis(m, d, "kardex_lift", 0.32)
@@ -64,8 +69,8 @@ class World:
         self.mist_on = False
         self.hplc_state = "IDLE"
         self.wiper_pos = np.array([scene.CARRIAGE_MID_X, 0.0, 1.95])
-        self.battery = {"YUMI-MOMA-1": 84.0, "STERIMOVE-1": 91.0}
-        self.charging = {"YUMI-MOMA-1": True, "STERIMOVE-1": True}
+        self.battery = {"YUMI-MOMA-1": 84.0, "STERIMOVE-1": 91.0, "LD90-1": 77.0}
+        self.charging = {"YUMI-MOMA-1": True, "STERIMOVE-1": True, "LD90-1": True}
         self.t = 0.0
         mujoco.mj_forward(m, d)
         for _ in range(int(0.8 / CTRL_DT)):     # let everything settle on its wheels and shelves
@@ -80,7 +85,7 @@ class World:
 
     def _tick(self):
         m, d = self.m, self.d
-        for c in (self.moma, self.steri, self.arm, self.arm_r, self.lift, self.tray, self.carriage, self.pusher, *self.door.values()):
+        for c in (self.moma, self.steri, self.ld, self.arm, self.arm_r, self.lift, self.tray, self.carriage, self.pusher, *self.door.values()):
             c.update(CTRL_DT)
         self._update_anims()
         self._update_visuals()
@@ -91,7 +96,7 @@ class World:
         self.t += CTRL_DT
 
     def _update_batteries(self):
-        for rid, nav in (("YUMI-MOMA-1", self.moma), ("STERIMOVE-1", self.steri)):
+        for rid, nav in self.navs.items():
             if self.charging[rid] and not nav.moving:
                 self.battery[rid] = min(100.0, self.battery[rid] + 0.25 * CTRL_DT)
             else:
@@ -182,8 +187,7 @@ class World:
         return self.d.body(name).xpos.copy()
 
     def pose(self, rid):
-        nav = self.moma if rid == "YUMI-MOMA-1" else self.steri
-        return nav.pose()
+        return self.navs[rid].pose()
 
     def local_to_world(self, nav, lx, ly, z):
         x, y, yaw = nav.pose()
@@ -282,4 +286,28 @@ class World:
         cur = self.body_pos("sample_box")
         top = 0.902 + scene.SAMPLE_BOX[2] / 2 + 0.003
         a = self.animate_body("sample_box", [cur + [0, 0, 0.18], [bx, by + 0.05, top + 0.12], [bx, by + 0.05, top]], 2.2, release=True)
+        yield lambda: a["done"]
+
+    # LD-90 tote transfers: roller top <-> station (machines not modelled in detail), operator to the bench
+    def _tote_top(self):
+        return warehouse.DECK_Z + warehouse.TOTE[2] / 2 + 0.003
+
+    def tote_onto_ld(self):
+        x, y, _ = self.ld.pose()
+        a = self.animate_body("tote", [[x, y, self._tote_top()]], 2.4, release=False)
+        yield lambda: a["done"]
+        self.anims.remove(a)
+        latch_on(self.m, self.d, "tote_on_ld90")
+
+    def tote_to_hatch(self):
+        latch_off(self.m, self.d, "tote_on_ld90")
+        hx, hy = warehouse.HATCH
+        a = self.animate_body("tote", [[hx, hy, self._tote_top()]], 2.4, release=True)
+        yield lambda: a["done"]
+
+    def tote_to_bench(self):
+        bx, by, bz = warehouse.BOOTH_BENCH
+        cur = self.body_pos("tote")
+        top = bz + warehouse.TOTE[2] / 2 + 0.003
+        a = self.animate_body("tote", [cur + [0, 0, 0.25], [bx, by - 0.05, top + 0.25], [bx, by - 0.05, top]], 3.0, release=True)
         yield lambda: a["done"]

@@ -29,7 +29,9 @@ from scenario import Scenario
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
-W, H, FPS = 1280, 720, 25
+W, H, FPS = 1280, 720, 25   # overlay layout units
+SCALE = 1.5                # video pixels per layout unit: 1920 x 1080
+VW, VH = int(W * SCALE), int(H * SCALE)
 SPEC = json.load(open(os.path.join(HERE, "connections.json")))
 CONN = {c["id"]: c for c in SPEC["connections"]}
 STEPS = {s["step"]: s["title"] for s in SPEC["steps"]}
@@ -41,9 +43,9 @@ PHASE_STEP = {"idle": 1, "order_released": 1, "kardex_present": 2, "picking": 2,
               "diverting": "A", "await_quarantine": "A"}
 PHASE_TEXT = {
     "idle": "Ready",
-    "order_released": "ERP releases process order 24-117; MES calls off kit 2 of 3; EWM sends the warehouse task",
+    "order_released": "ERP releases process order 24-117; MES calls off kit 2 of 3; EWM sends the warehouse tasks",
     "kardex_present": "Kardex VLM presents tray 14; the YuMi MoMa docks CART-W-07 and drives to KDX",
-    "picking": "The YuMi picks L2311-07 and L2402-11 from the tray onto CART-W-07",
+    "picking": "The YuMi picks L2410-05 and L2402-11 from the tray onto CART-W-07",
     "await_1a": "Checkpoint 1a: the warehouse operator releases the sealed cart",
     "to_airlock": "TO-004181: the MoMa tows CART-W-07 to the material airlock MAL-2",
     "airlock_load": "Outer door open: the YuMi places both items on the airlock transfer table",
@@ -74,6 +76,9 @@ STD_COLOR = {"ISA-95 (B2MML)": (96, 165, 250), "VDA 5050": (250, 204, 21), "OPC 
              "OPC UA LADS": (110, 231, 183), "AnIML": (253, 186, 116)}
 
 
+CAM_LABEL = {"focus": "follow-task"}
+
+
 def ffmpeg_bin():
     return shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 
@@ -102,13 +107,36 @@ def director(sc):
     return "overview"
 
 
+class Draw:
+    """ImageDraw in layout units, rasterised at video resolution so the captions stay sharp."""
+
+    def __init__(self, img):
+        self.d = ImageDraw.Draw(img)
+
+    def rectangle(self, box, **kw):
+        self.d.rectangle([v * SCALE for v in box], **kw)
+
+    def rounded_rectangle(self, box, radius, width=1, **kw):
+        self.d.rounded_rectangle([v * SCALE for v in box], radius * SCALE, width=round(width * SCALE), **kw)
+
+    def text(self, xy, text, **kw):
+        self.d.text((xy[0] * SCALE, xy[1] * SCALE), text, **kw)
+
+    def textlength(self, text, font):
+        return self.d.textlength(text, font=font) / SCALE
+
+
+def sized(size):
+    return font(round(size * SCALE))
+
+
 class Overlay:
     def __init__(self, total_conns):
-        self.f_title = font(26)
-        self.f_sub = font(19)
-        self.f_small = font(15)
-        self.f_mono = font(16)
-        self.f_big = font(44)
+        self.f_title = sized(26)
+        self.f_sub = sized(19)
+        self.f_small = sized(15)
+        self.f_mono = sized(16)
+        self.f_big = sized(44)
         self.ticker = []           # (video_t, msg)
         self.total = total_conns
         self.fired = set()
@@ -129,10 +157,20 @@ class Overlay:
             text = text[:-1]
         return text + "…"
 
-    def draw(self, frame, sc, vt, cam, speed):
+    def draw(self, frame, sc, vt, cam, speed, inset=None):
         img = Image.fromarray(frame).convert("RGBA")
         ov = Image.new("RGBA", img.size, (0, 0, 0, 0))
-        d = ImageDraw.Draw(ov)
+        d = Draw(ov)
+        # picture in picture: the LD-90 at work in the warehouse while the main camera follows the delivery
+        if inset is not None:
+            x0, y0 = 16, 140
+            iw, ih = inset.size[0] / SCALE, inset.size[1] / SCALE
+            img.paste(inset, (int(x0 * SCALE), int(y0 * SCALE)))
+            d.rounded_rectangle([x0 - 2, y0 - 30, x0 + iw + 2, y0 + ih + 2], 8, outline=(13, 148, 136, 255), width=2)
+            d.rectangle([x0, y0 - 28, x0 + iw, y0], fill=(13, 148, 136, 235))
+            ld = next((r for r in sc.robot_list() if r["id"] == "LD90-1"), {})
+            d.text((x0 + 10, y0 - 25), self._fit(d, f"Warehouse · Omron LD-90 · {ld.get('task') or 'WT-7790'}", self.f_small, iw - 20),
+                   font=self.f_small, fill=(255, 255, 255, 255))
         step = PHASE_STEP.get(sc.phase, 1)
         exc = step in ("A", "B")
         # header
@@ -148,7 +186,7 @@ class Overlay:
         # clock and speed
         right = f"{(iso(sc.t)[11:19])}"
         d.text((W - 18 - d.textlength(right, font=self.f_title), 11), right, font=self.f_title, fill=(255, 255, 255, 255))
-        info = f"{cam} camera · ×{speed:.0f}" if speed >= 1.5 else f"{cam} camera · real time"
+        info = f"{CAM_LABEL.get(cam, cam)} camera · ×{speed:.0f}" if speed >= 1.5 else f"{cam} camera · real time"
         d.text((W - 18 - d.textlength(info, font=self.f_small), 52), info, font=self.f_small, fill=(148, 163, 184, 255))
         # checkpoint card
         if sc.awaiting:
@@ -196,9 +234,21 @@ class Overlay:
         img.alpha_composite(ov)
         return np.asarray(img.convert("RGB"))
 
+    def caption(self, frame, title, sub):
+        """A frame with a plain caption at the bottom left (no step header): for the warehouse establishing shot."""
+        img = Image.fromarray(frame).convert("RGBA")
+        ov = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        d = Draw(ov)
+        w = max(d.textlength(title, font=self.f_title), d.textlength(sub, font=self.f_sub)) + 36
+        d.rounded_rectangle([16, H - 104, 16 + w, H - 18], 10, fill=(10, 14, 22, 215))
+        d.text((34, H - 96), title, font=self.f_title, fill=(255, 255, 255, 255))
+        d.text((34, H - 56), sub, font=self.f_sub, fill=(203, 213, 225, 255))
+        img.alpha_composite(ov)
+        return np.asarray(img.convert("RGB"))
+
     def card(self, frame, title, lines, dim=0.62):
         img = Image.fromarray((frame * (1 - dim)).astype(np.uint8)).convert("RGBA")
-        d = ImageDraw.Draw(img)
+        d = Draw(img)
         y = H // 2 - 40 - 18 * len(lines)
         d.text(((W - d.textlength(title, font=self.f_big)) / 2, y), title, font=self.f_big, fill=(255, 255, 255, 255))
         y += 72
@@ -209,9 +259,10 @@ class Overlay:
 
 
 class Recorder:
-    def __init__(self, sc, path, start_phase=None, stop=None, poster=None, speed_over=None):
+    def __init__(self, sc, path, start_phase=None, stop=None, poster=None, speed_over=None, directed=False):
         self.sc, self.path = sc, path
-        self.cams = Cameras(sc.world, W, H)
+        self.directed = directed   # True: cut between the fixed and chase cameras instead of following the task
+        self.cams = Cameras(sc.world, VW, VH)
         self.ov = Overlay(0)
         self.start_phase, self.stop = start_phase, stop
         self.poster = poster       # {name: (phase, delay_in_phase, camera)} captured without overlay
@@ -234,8 +285,8 @@ class Recorder:
     def open(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         self.proc = subprocess.Popen(
-            [ffmpeg_bin(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p",
+            [ffmpeg_bin(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{VW}x{VH}",
+             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p",
              "-movflags", "+faststart", self.path], stdin=subprocess.PIPE)
 
     def write(self, frame):
@@ -269,10 +320,10 @@ class Recorder:
         need = self.speed / FPS
         if self.acc + 1e-9 < need:
             return
-        self.cams.update(self.acc)
+        self.cams.update(self.acc, sc, view_dt=1 / FPS)
         self.acc = 0.0
         self.speed += (target - self.speed) * (1 - math.exp(-(1 / FPS) / 0.5))
-        want = director(sc)
+        want = director(sc) if self.directed else "focus"
         if want != self.cam and (self.vt - self.cut_vt > 2.0 or sc.phase != self.cut_phase):
             self.cam, self.cut_vt, self.cut_phase = want, self.vt, sc.phase
             self.cams.update(0.0)
@@ -280,10 +331,13 @@ class Recorder:
             for name, (ph, delay, cam) in self.poster.items():
                 if name not in self.shots and sc.phase == ph and sc.t - self.phase_t0[ph] >= delay:
                     self.shots[name] = self.cams.render(cam).copy()
+        inset = None
+        if self.cam == "focus" and sc.phase != "order_released" and sc.rs.get("LD90-1", {}).get("state") != "CHARGING":
+            inset = Image.fromarray(self.cams.render("ld90")).resize((int(384 * SCALE), int(216 * SCALE)), Image.BILINEAR)
         frame = self.cams.render(self.cam)
         self.ov.push(self.vt, self.pending)
         self.pending = []
-        self.write(self.ov.draw(frame, sc, self.vt, self.cam, self.speed))
+        self.write(self.ov.draw(frame, sc, self.vt, self.cam, self.speed, inset=inset))
         if self.stop and self.stop(sc):
             self.done = True
 
@@ -306,7 +360,17 @@ def record_normal():
     rec.hold(rec.ov.card(first, "From warehouse to cleanroom manufacturing and back",
                          ["Process order 24-117 · kit 2 of 3 · Line 2",
                           "Kardex VLM → ABB YuMi on a mobile base → airlock MAL-2 → Stäubli Sterimove → Line 2 → at-line QC",
+                          "In the warehouse at the same time, an Omron LD-90 restocks the dispensing booth",
                           "Every layer message carries its connection id"]), 3.5)
+    rec.cams.update(0.0, sc)
+    wh = Image.fromarray(rec.cams.render("warehouse"))
+    rec.cams.annotate(wh, "warehouse", sc.stock())
+    rec.hold(rec.ov.caption(np.asarray(wh), "The warehouse: every lot at its location",
+                            f"{len(sc.stock())} lots from site master data · status live from ERP · three robots in one fleet"), 4.0)
+    inv = Image.fromarray(rec.cams.render("inventory"))
+    rec.cams.annotate(inv, "inventory", sc.stock())
+    rec.hold(rec.ov.caption(np.asarray(inv), "Storage hall",
+                            "Shelving, spare-part bins, cold room 2–8 °C, flammables, dispensing booth WH-SAMP"), 3.5)
     r = run("normal", dt=0.01, on_tick=rec.on_tick, sc=sc)
     last = rec.cams.render("overview")
     rec.hold(rec.ov.draw(last, sc, rec.vt, "overview", 1.0), 1.0)
@@ -350,17 +414,17 @@ def record_B():
 def write_poster(shots, path):
     names = [("kardex", "Kardex tray 14 → YuMi MoMa"), ("airlock", "Airlock MAL-2 cycle"),
              ("line", "Sterimove delivers CART-D-03 to Line 2"), ("lab", "At-line QC lab, HPLC-1")]
-    canvas = Image.new("RGB", (W, H), (10, 14, 22))
-    d = ImageDraw.Draw(canvas)
-    f = font(20)
+    canvas = Image.new("RGB", (VW, VH), (10, 14, 22))
+    d = Draw(canvas)
+    f = sized(20)
     g = 4
     cw, ch = (W - g) // 2, (H - g) // 2
     for i, (k, label) in enumerate(names):
         if k not in shots:
             continue
-        im = Image.fromarray(shots[k]).resize((cw, ch), Image.LANCZOS)
+        im = Image.fromarray(shots[k]).resize((int(cw * SCALE), int(ch * SCALE)), Image.LANCZOS)
         x, y = (i % 2) * (cw + g), (i // 2) * (ch + g)
-        canvas.paste(im, (x, y))
+        canvas.paste(im, (int(x * SCALE), int(y * SCALE)))
         tw = d.textlength(label, font=f)
         d.rounded_rectangle([x + 12, y + ch - 44, x + 12 + tw + 20, y + ch - 12], 6, fill=(10, 14, 22))
         d.text((x + 22, y + ch - 41), label, font=f, fill=(255, 255, 255))

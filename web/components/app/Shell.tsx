@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSim } from "@/components/sim/SimProvider";
 import { Chip, phaseTone } from "@/components/app/atoms";
 import { Icon } from "@/components/app/Icon";
-import { NAV, OPERATE, isStory, type NavItem } from "@/lib/nav";
+import { NAV, SIDEBAR, isStory, type NavItem } from "@/lib/nav";
+import { TechnicalSwitch, useEscape, useTechnical } from "@/components/app/details";
 import { fmtT, shortLabel, type Msg } from "@/lib/sim";
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -38,10 +39,31 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+const GROUPS_KEY = "cs.nav.open";
+
 function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void }) {
+  // Which folded groups the user opened, remembered across visits.
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? "{}");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after hydration
+      if (saved && typeof saved === "object") setOpened(saved);
+    } catch {}
+  }, []);
+  const toggle = (id: string, now: boolean) =>
+    setOpened((p) => {
+      const next = { ...p, [id]: !now };
+      try {
+        localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  const groups = [...SIDEBAR, { id: "story", title: "Story", items: NAV }];
+
   return (
     <div className="flex h-full flex-col overflow-y-auto">
-      <div className="flex h-14 items-center justify-between px-4">
+      <div className="flex h-14 shrink-0 items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
           <span aria-hidden className="grid size-6 place-items-center rounded-md bg-accent text-white">
             <span className="size-2 rounded-sm bg-white" />
@@ -52,40 +74,82 @@ function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void 
           <Icon name="close" />
         </button>
       </div>
-      <NavGroup title="Operate" items={OPERATE} pathname={pathname} />
-      <NavGroup title="Story" items={NAV} pathname={pathname} />
-      <p className="mt-auto px-4 py-4 text-[11px] leading-snug text-faint">
-        A simulated site. SAP S/4HANA, EWM and the named robots are examples.
-      </p>
+      <div className="px-2 pb-3">
+        {groups.map((g) => {
+          const active = g.items.some((it) => it.href === pathname);
+          const open = !g.title || active || !!opened[g.id];
+          return (
+            <NavGroup
+              key={g.id}
+              title={g.title}
+              items={g.items}
+              pathname={pathname}
+              open={open}
+              locked={active}
+              onToggle={() => toggle(g.id, open)}
+            />
+          );
+        })}
+      </div>
+      <div className="mt-auto border-t border-line px-2 py-2">
+        <TechnicalSwitch />
+        <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-faint">A simulated site. SAP, EWM and the robots are examples.</p>
+      </div>
     </div>
   );
 }
 
-function NavGroup({ title, items, pathname }: { title: string; items: NavItem[]; pathname: string }) {
+function NavGroup({
+  title,
+  items,
+  pathname,
+  open,
+  locked,
+  onToggle,
+}: {
+  title?: string;
+  items: NavItem[];
+  pathname: string;
+  open: boolean;
+  locked: boolean;
+  onToggle: () => void;
+}) {
   return (
-    <nav aria-label={title} className="px-2 pb-3">
-      <p className="px-2 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wider text-faint">{title}</p>
-      <ul>
-        {items.map((it) => {
-          const active = pathname === it.href;
-          return (
-            <li key={it.href}>
-              <Link
-                href={it.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
-                  active ? "bg-bg font-medium text-ink shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:bg-surface-2 hover:text-ink"
-                }`}
-              >
-                <span className={active ? "text-accent" : "text-faint"}>
-                  <Icon name={it.icon} />
-                </span>
-                {it.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <nav aria-label={title ?? "Main"} className={title ? "mt-3" : ""}>
+      {title && (
+        <button
+          onClick={onToggle}
+          disabled={locked}
+          aria-expanded={open}
+          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium uppercase tracking-wider text-faint transition-colors hover:text-muted disabled:cursor-default disabled:hover:text-faint"
+        >
+          {title}
+          {!locked && <Icon name="chevron" className={`size-3.5 transition-transform ${open ? "" : "-rotate-90"}`} />}
+        </button>
+      )}
+      <div className={`grid transition-[grid-template-rows] duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        <ul className="overflow-hidden" inert={!open}>
+          {items.map((it) => {
+            const active = pathname === it.href;
+            return (
+              <li key={it.href}>
+                <Link
+                  href={it.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] transition-colors ${
+                    active ? "bg-bg font-medium text-ink shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:bg-surface-2 hover:text-ink"
+                  }`}
+                >
+                  <span className={active ? "text-accent" : "text-faint"}>
+                    <Icon name={it.icon} />
+                  </span>
+                  {it.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 }
@@ -108,26 +172,12 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
       </Chip>
       <div className="ml-auto flex items-center gap-3">
         {connected && sim?.history?.recording && sim.history.runId != null && (
-          <Link href={`/history?run=${sim.history.runId}`} className="tnum hidden items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium text-alert hover:bg-alert-soft md:flex" title="This run is being recorded in the history database">
+          <Link href={`/history?run=${sim.history.runId}`} className="tnum hidden items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium text-alert hover:bg-alert-soft md:flex" title={`Recording run #${sim.history.runId} in the history database`}>
             <span aria-hidden className="size-2 animate-pulse rounded-full bg-alert" />
-            Recording run #{sim.history.runId}
+            Rec
           </Link>
         )}
-        {connected && <span className="tnum hidden font-mono text-xs text-muted sm:inline">{fmtT(sim?.t)}</span>}
-        {connected && (
-          <div role="group" aria-label="Simulation speed" className="hidden items-center rounded-lg border border-line p-0.5 sm:flex">
-            {[1, 2, 4].map((x) => (
-              <button
-                key={x}
-                onClick={() => send({ cmd: "speed", x })}
-                aria-pressed={speed === x}
-                className={`tnum rounded-md px-2 py-0.5 font-mono text-xs ${speed === x ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
-              >
-                {x}×
-              </button>
-            ))}
-          </div>
-        )}
+        {connected && <SimClock t={sim?.t} speed={speed} onSpeed={(x) => send({ cmd: "speed", x })} />}
         <span className="flex items-center gap-1.5 text-xs text-muted" title={connected ? "Connected to the simulation" : "Simulation not reachable"}>
           <span aria-hidden className={`size-2 rounded-full ${connected ? "bg-ok" : status === "connecting" ? "bg-warn" : "bg-faint"}`} />
           <span className="hidden sm:inline">{connected ? "Live" : status === "connecting" ? "Connecting" : "Offline"}</span>
@@ -137,12 +187,58 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   );
 }
 
+/** Sim time with the speed control folded behind it. */
+function SimClock({ t, speed, onSpeed }: { t?: number; speed: number; onSpeed: (x: number) => void }) {
+  const [open, setOpen] = useState(false);
+  useEscape(open, useCallback(() => setOpen(false), []));
+  return (
+    <div className="relative hidden sm:block">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Simulation time and speed"
+        className="tnum flex items-center gap-1.5 rounded-lg border border-line px-2 py-0.5 font-mono text-xs text-muted transition-colors hover:text-ink"
+      >
+        {fmtT(t)}
+        {speed !== 1 && <span className="rounded bg-ink px-1 text-[10px] text-white">{speed}×</span>}
+        <Icon name="chevron" className={`size-3 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <>
+          <button aria-label="Close" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(false)} />
+          <div role="menu" className="anim-toast absolute right-0 top-full z-20 mt-1.5 w-44 rounded-xl border border-line bg-bg p-1 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.25)]">
+            <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wider text-faint">Speed</p>
+            {[1, 2, 4].map((x) => (
+              <button
+                key={x}
+                role="menuitemradio"
+                aria-checked={speed === x}
+                onClick={() => {
+                  onSpeed(x);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-surface-2 ${speed === x ? "font-medium text-ink" : "text-muted"}`}
+              >
+                {x === 1 ? "Real time" : `${x}× faster`}
+                {speed === x && <Icon name="check" className="size-3.5 text-accent" />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 type Toast = { id: number; m: Msg };
 
 /** A short toast whenever a connection fires. Quiet on the story pages. */
 function Toasts({ muted, cockpit }: { muted: boolean; cockpit: boolean }) {
   const { onMsg, error } = useSim();
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [technical] = useTechnical();
+  const [all, setToasts] = useState<Toast[]>([]);
+  const toasts = technical ? all : all.slice(-1);
   const mutedRef = useRef(muted);
   useEffect(() => {
     mutedRef.current = muted;
@@ -184,7 +280,7 @@ function Toasts({ muted, cockpit }: { muted: boolean; cockpit: boolean }) {
             </b>
             <span className="text-muted"> · {shortLabel(m)}</span>
           </span>
-          <span className="tnum font-mono text-[11px] text-muted">{m.conn}</span>
+          {technical && <span className="tnum font-mono text-[11px] text-muted">{m.conn}</span>}
         </Link>
       ))}
     </div>

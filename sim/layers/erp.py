@@ -16,8 +16,8 @@ INSP_LOT = "030000004711"
 PMR = "24117"
 PSA = "PSA-L2"
 LOTS = [
-    {"material": "M-10442", "batch": "L2311-07", "qty": 25, "uom": "kg", "desc": "Excipient", "expiry": "2027-11-30"},
-    {"material": "M-20817", "batch": "L2402-11", "qty": 1.2, "uom": "kg", "desc": "API", "retest": "2026-12-20"},
+    {"material": "M-10458", "batch": "L2410-05", "qty": 0.1, "uom": "kg", "desc": "Polysorbate 80", "expiry": "2027-10-31"},
+    {"material": "M-20817", "batch": "L2402-11", "qty": 0.15, "uom": "kg", "desc": "API", "retest": "2026-12-20"},
 ]
 DOCS = {
     "C15": ("4900012871", "313", "Stock removal 1000 → 1100 (in transfer)"),
@@ -45,7 +45,7 @@ class ERP(Layer):
         self.processOrder = {"id": ORDER, "type": "PI01", "status": "CRTD", "resource": "LINE-2", "reservation": None}
         self.pmr = None
         self.inspectionLots = [
-            {"id": "010000003301", "type": "01", "status": "UD", "result": "Incoming L2311-07: accepted"},
+            {"id": "010000003301", "type": "01", "status": "UD", "result": "Incoming L2410-05: accepted"},
             {"id": "010000003305", "type": "01", "status": "UD", "result": "Incoming L2402-11: accepted"},
         ]
         self.batches = [{"material": l["material"], "batch": l["batch"], "status": "unrestricted"} for l in LOTS]
@@ -119,7 +119,7 @@ class ERP(Layer):
         moved = any(d["mvt"] == "313" for d in self.materialDocs)
         postings = ([self.posting("A11a")] if moved else []) + [self.posting("A11b", ["L2402-11"])]
         return {"postings": postings, "batch": "L2402-11", "stockType": "blocked",
-                "reason": "QA hold", "returnToKardex": {"batch": "L2311-07", "stockType": "unrestricted", "sloc": "1000"}}
+                "reason": "QA hold", "returnToKardex": {"batch": "L2410-05", "stockType": "unrestricted", "sloc": "1000"}}
 
     # ------------------------------------------------------------ outgoing
     def c01_release(self):

@@ -192,12 +192,13 @@ class Store:
                 (self.run_id, item["seq"], item["t"], iso(item["t"]), item["conn"], str(c.get("step", "")),
                  item["from"], item["to"], item["kind"], item["standard"], item["topic"], item["summary"],
                  _j(item["payload"])))
-            if item["conn"] == "C04":
-                for wt in item["payload"].get("warehouseTasks", []):
+            # warehouse task records (C04 kit picks, W1 replenishment); C07 only lists their ids
+            if isinstance(item["payload"], dict):
+                for wt in (w for w in item["payload"].get("warehouseTasks", []) if isinstance(w, dict)):
                     self.db.execute("INSERT INTO warehouse_tasks VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                                     (self.run_id, item["t"], wt["WT"], wt["product"], wt["batch"], wt["qty"], wt["uom"],
                                      wt["srcBin"], wt["dstBin"], item["payload"].get("warehouse"),
-                                     item["payload"].get("pmr"), "C04"))
+                                     item["payload"].get("pmr"), item["conn"]))
             self._observe_erp(item["t"])      # the ERP listener has already applied this connection
         elif item["type"] == "custody":
             ev = item["event"]

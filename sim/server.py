@@ -2,7 +2,7 @@
 
 One asyncio loop does everything in order, so MuJoCo and its OpenGL context stay on one thread:
 physics (wall time x speed), the scenario and its layer messages, state at 5 Hz, and JPEG frames of
-the selected camera at about 20 fps.
+the selected camera at up to 20 fps.
 
     .venv/bin/python server.py [--host 127.0.0.1] [--port 8765] [--auto] [--db data/site.db | --no-db] [--origin URL]
 
@@ -21,6 +21,7 @@ import re
 import time
 
 from websockets.asyncio.server import broadcast, serve
+from websockets.exceptions import ConnectionClosed
 
 from render import Cameras
 from scenario import Scenario
@@ -39,7 +40,7 @@ class SimServer:
         self.sc = Scenario()
         self.sc.auto = auto
         self.store = Store(db, source="server").attach(self.sc) if db else None
-        self.cams = Cameras(self.sc.world, 960, 540)
+        self.cams = Cameras(self.sc.world)
         self.clients = set()
 
     def state(self):
@@ -100,6 +101,8 @@ class SimServer:
                 else:
                     self._flush()
                     self._send_json(self.state())
+        except ConnectionClosed:
+            pass                # a browser tab closed or reloaded: not an error
         finally:
             self.clients.discard(ws)
 
@@ -119,7 +122,7 @@ class SimServer:
             if n:
                 acc -= n * 0.01
                 self.sc.step(n * 0.01)
-                self.cams.update(n * 0.01)
+                self.cams.update(n * 0.01, self.sc, view_dt=n * 0.01 / self.sc.speed)
             self._flush()
             if now >= next_state:
                 next_state = max(next_state + 1.0 / STATE_HZ, now - 0.5 / STATE_HZ)
@@ -129,7 +132,7 @@ class SimServer:
             if now >= next_frame:
                 next_frame = max(next_frame + 1.0 / FPS, now - 0.5 / FPS)
                 if self.clients:
-                    broadcast(self.clients, self.cams.jpeg(self.sc.camera, quality=78))
+                    broadcast(self.clients, self.cams.jpeg(self.sc.camera))
             await asyncio.sleep(0.004)
 
 

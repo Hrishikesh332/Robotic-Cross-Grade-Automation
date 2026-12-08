@@ -98,12 +98,14 @@ export function SimProvider({ children }: { children: ReactNode }) {
     let stopped = false;
     let retry: ReturnType<typeof setTimeout> | null = null;
     let attempt = 0;
+    let lastTry = 0;
     const url = readWsUrl();
 
     const connect = () => {
       if (stopped || wsRef.current) return;
       if (retry) clearTimeout(retry);
       retry = null;
+      lastTry = Date.now();
       setStatus("connecting");
       let ws: WebSocket;
       try {
@@ -207,15 +209,15 @@ export function SimProvider({ children }: { children: ReactNode }) {
       ws.onerror = () => {};
     };
 
-    // Quiet retries: 1 s, 3 s, then every 15 s, and at once when the tab comes back into focus.
+    // Quiet retries. The browser logs every failed attempt, so keep them few:
+    // one retry after 2 s, then every 30 s, and on focus if the last try is 10 s old.
     const schedule = () => {
       if (stopped) return;
       attempt += 1;
-      const delay = attempt === 1 ? 1000 : attempt === 2 ? 3000 : 15000;
-      retry = setTimeout(connect, delay);
+      retry = setTimeout(connect, attempt === 1 ? 2000 : 30000);
     };
     const onFocus = () => {
-      if (!wsRef.current) connect();
+      if (!wsRef.current && Date.now() - lastTry > 10000) connect();
     };
     kick.current = () => {
       attempt = 0;

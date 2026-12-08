@@ -16,10 +16,10 @@ export const ERP_ORG: { obj: string; value: string; meaning: string }[] = [
 ];
 
 export const ERP_MASTER: { obj: string; example: string; settings: string }[] = [
-  { obj: "Material master", example: "M-10442 (excipient, kg), M-20817 (API, kg)", settings: "Batch management on; shelf-life and retest dates; QM inspection setup for types 01 and 03; EWM warehouse product with Kardex storage type" },
-  { obj: "Batch master", example: "L2311-07 (expiry 2027-11), L2402-11 (retest 2026-12-20)", settings: "Batch status management on: unrestricted or restricted; classification for potency" },
+  { obj: "Material master", example: "M-10458 (polysorbate 80, kg), M-20817 (API, kg)", settings: "Batch management on; shelf-life and retest dates; QM inspection setup for types 01 and 03; EWM warehouse product with Kardex storage type" },
+  { obj: "Batch master", example: "L2410-05 (expiry 2027-10), L2402-11 (retest 2026-12-20)", settings: "Batch status management on: unrestricted or restricted; classification for potency" },
   { obj: "Master recipe (PP-PI)", example: "Recipe for the product on LINE-2", settings: "Phases: staging 1–3, dispensing, filling, in-process sampling, with MES as the control recipe destination" },
-  { obj: "Bill of materials", example: "25 kg M-10442, 1.2 kg M-20817 for kit 2 of 3", settings: "Staging indicator: pick parts, staged by EWM to PSA-L2" },
+  { obj: "Bill of materials", example: "0.10 kg M-10458, 0.15 kg M-20817 for kit 2 of 3, each dispensed into a KC-40 container", settings: "Staging indicator: pick parts, staged by EWM to PSA-L2" },
   { obj: "Production version", example: "Recipe plus BOM, valid for LINE-2", settings: "" },
   { obj: "Inspection plan (QM)", example: "In-process test plan IPC-07, characteristic ASSAY (98.0–102.0 %)", settings: "Inspection lot type 03 created at order release; results from LIMS" },
 ];
@@ -56,7 +56,7 @@ export const ERP_EXCEPTION_A = [
   "QA sets batch L2402-11 to restricted (batch status) and records the reason. ERP sends the batch status to EWM and MES (A1, A2), and the change is published as a status event (A3).",
   "EWM blocks the stock, and the orchestrator diverts the cart to Q1.",
   "MES reports kit 2 of 3 delayed (A7). The order stays REL, and the needed-by time moves.",
-  "At Q1, after the warehouse operator's signature (A9), EWM posts 314 (material document 4900012875, reversal of the 313, back to SLoc 1000) for both lots. It then posts 344 (material document 4900012876, unrestricted → blocked) for L2402-11, and puts L2311-07 back into the Kardex as unrestricted (A11).",
+  "At Q1, after the warehouse operator's signature (A9), EWM posts 314 (material document 4900012875, reversal of the 313, back to SLoc 1000) for both lots. It then posts 344 (material document 4900012876, unrestricted → blocked) for L2402-11, and puts L2410-05 back into the Kardex as unrestricted (A11).",
   "QA links the hold to a QMS record. ERP takes no other action until QA decides: release the batch again (343 and unrestricted status), or scrap and return it.",
 ];
 export const ERP_EXCEPTION_A_NOTE = "If the hold arrives before 1a, there is no 313 to reverse. EWM posts 344 directly.";

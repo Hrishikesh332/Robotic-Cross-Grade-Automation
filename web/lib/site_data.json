@@ -1,0 +1,571 @@
+{
+  "meta": {
+    "title": "Site master data: conditions, materials, stock, equipment and process parameters",
+    "asOf": "2026-12-08",
+    "order": "24-117",
+    "note": "Source of truth for the simulation and the web app. web/lib/site_data.json is a copy: refresh it with `cp ../sim/site_data.json lib/site_data.json` from web/. Every parameter says where its value comes from: reg (a regulation or pharmacopoeia sets it), guide (a regulatory guidance value), vendor (equipment or supplier data), method (the validated method sets it), site (our design assumption, to confirm with the site)."
+  },
+
+  "sources": [
+    { "id": "ANNEX1", "title": "EU GMP Annex 1: Manufacture of sterile medicinal products (2022, in force 25 Aug 2023)", "ref": "Tables 1, 5 and 6; §4.12–4.14 (airlocks), §4.29 (pressure), §4.31 (requalification), §4.33 (disinfection), §8.87 (filter integrity), §9.33 (aseptic process simulation)" },
+    { "id": "ANNEX8", "title": "EU GMP Annex 8: Sampling of starting and packaging materials", "ref": "Identity test on every container of starting material; √n+1 plan" },
+    { "id": "ANNEX11", "title": "EU GMP Annex 11: Computerised systems", "ref": "Audit trail review, electronic signatures" },
+    { "id": "ANNEX15", "title": "EU GMP Annex 15: Qualification and validation", "ref": "Periodic requalification, change control for spare parts" },
+    { "id": "CH3", "title": "EU GMP Part I Chapter 3: Premises and equipment", "ref": "§3.19 storage conditions, §3.34 maintenance, §3.41 calibration" },
+    { "id": "CH5", "title": "EU GMP Part I Chapter 5: Production", "ref": "§5.27–5.36 starting materials, dispensing" },
+    { "id": "ISO14644", "title": "ISO 14644-1:2015 and -3:2019 Cleanrooms", "ref": "Classification by particle count; installed filter leak test" },
+    { "id": "ISO21501", "title": "ISO 21501-4:2018", "ref": "Calibration of light-scattering airborne particle counters" },
+    { "id": "USP659", "title": "USP <659> Packaging and storage requirements", "ref": "Controlled room temperature 20–25 °C, refrigerator 2–8 °C, dry place" },
+    { "id": "USP41", "title": "USP <41> Balances and <1251> Weighing on an analytical balance", "ref": "Minimum weight, repeatability" },
+    { "id": "USP621", "title": "USP <621> Chromatography / Ph. Eur. 2.2.46 (harmonised)", "ref": "System suitability: symmetry 0.8–1.8, injection repeatability" },
+    { "id": "USP1072", "title": "USP <1072> Disinfectants and antiseptics; EN 17126 sporicidal activity", "ref": "Disinfectant efficacy study sets the contact time" },
+    { "id": "USP665", "title": "USP <665> Plastic components used in manufacturing", "ref": "Single-use bags, tubing, filters: extractables risk" },
+    { "id": "EMASTER", "title": "EMA Guideline on sterilisation of the medicinal product (2019)", "ref": "Bioburden before sterilising filtration ≤ 10 CFU/100 mL" },
+    { "id": "ASTMF838", "title": "ASTM F838", "ref": "Bacterial retention of sterilising-grade filters (B. diminuta, 10^7 CFU/cm²)" },
+    { "id": "ISO8655", "title": "ISO 8655-6:2022", "ref": "Gravimetric calibration of pipettes and liquid handlers" },
+    { "id": "ISO8362", "title": "ISO 8362-1 / USP <660> / Ph. Eur. 3.2.1", "ref": "Injection vials of tubing glass, Type I borosilicate" },
+    { "id": "USP381", "title": "USP <381> / Ph. Eur. 3.2.9", "ref": "Elastomeric closures for injections" },
+    { "id": "SLAS", "title": "ANSI/SLAS 1-2004 to 4-2004", "ref": "Microplate footprint 127.76 × 85.48 mm, used by lab robots" },
+    { "id": "ISO2230", "title": "ISO 2230", "ref": "Storage of rubber products: 5–25 °C, dark, no ozone" },
+    { "id": "WHO961", "title": "WHO TRS 961 Annex 9 and Supplement 8", "ref": "Storage, temperature mapping of storage areas" },
+    { "id": "ISO3691", "title": "ISO 3691-4:2023 and ISO 10218-1/-2:2025", "ref": "Safety of driverless trucks and robots: periodic test of safety functions" },
+    { "id": "GHS", "title": "CLP Regulation (EC) 1272/2008 / GHS", "ref": "Hazard statements from the supplier safety data sheet" },
+    { "id": "ABB", "title": "ABB IRB 14000 YuMi product specification", "ref": "Payload 0.5 kg per arm; Smart Gripper stroke 0–50 mm (25 mm per finger), grip force up to 20 N" },
+    { "id": "STAUBLI", "title": "Stäubli Sterimove datasheet", "ref": "804 × 701 × 575 mm, stainless, cleanroom AMR" },
+    { "id": "OMRON", "title": "Omron LD-90 autonomous mobile robot datasheet", "ref": "699 × 500 × 383 mm, payload 90 kg, up to 1.35 m/s; the LAPP pilot's AMR" }
+  ],
+
+  "storageConditions": [
+    { "id": "SC-CRT", "name": "Controlled room temperature", "temp": { "min": 15, "max": 25, "alertMin": 16, "alertMax": 24 }, "rh": { "max": 60, "alertMax": 55 }, "light": "Normal", "kind": "site", "basis": "USP659", "note": "Site band within USP CRT with permitted excursions 15–30 °C. Logged every 5 min." },
+    { "id": "SC-CRT-DRY", "name": "Controlled room temperature, dry", "temp": { "min": 15, "max": 25, "alertMin": 16, "alertMax": 24 }, "rh": { "max": 40, "alertMax": 35 }, "light": "Protect from light", "kind": "reg", "basis": "USP659", "note": "Dry place: ≤ 40 % average RH at 20 °C. Kept in sealed HDPE with desiccant inside a closed Kardex tray." },
+    { "id": "SC-COLD", "name": "Refrigerated", "temp": { "min": 2, "max": 8, "alertMin": 3, "alertMax": 7 }, "rh": null, "light": "Protect from light", "kind": "reg", "basis": "USP659", "note": "Cold room WH-COLD. Alarm delay 15 min to ride out door openings." },
+    { "id": "SC-FLAM", "name": "Flammables store", "temp": { "min": 15, "max": 25, "alertMin": 16, "alertMax": 24 }, "rh": null, "light": "Normal", "kind": "site", "basis": "GHS", "note": "Ventilated safety cabinets (EN 14470-1, 90 min fire rating), ATEX zone 2 inside. Acetonitrile, 70 % IPA." },
+    { "id": "SC-MRO", "name": "Spare parts store", "temp": { "min": 10, "max": 30, "alertMin": 12, "alertMax": 28 }, "rh": { "max": 70, "alertMax": 65 }, "light": "Normal", "kind": "site", "basis": "CH3", "note": "Caged, separate storage location. GMP spares kept in original sealed packing with certificate." },
+    { "id": "SC-ELASTO", "name": "Elastomer parts", "temp": { "min": 5, "max": 25, "alertMin": 6, "alertMax": 24 }, "rh": { "max": 65, "alertMax": 60 }, "light": "Dark, no ozone sources", "kind": "reg", "basis": "ISO2230", "note": "Door seals, pump diaphragms. Shelf life tracked from cure date." }
+  ],
+
+  "zones": [
+    { "id": "WH-AMB", "name": "Warehouse, Kardex area", "area": "Warehouse", "grade": "CNC", "temp": { "set": 20, "min": 15, "max": 25 }, "rh": { "min": 30, "max": 60 }, "dp": { "vs": "Outside", "min": 0, "target": 5 }, "ach": 6, "monitoring": "Mapped sensors every 5 min; annual temperature mapping, summer and winter", "kind": "site", "basis": "WHO961" },
+    { "id": "WH-COLD", "name": "Cold room", "area": "Warehouse", "grade": "CNC", "temp": { "set": 5, "min": 2, "max": 8 }, "rh": null, "dp": null, "ach": null, "monitoring": "Two independent probes every 5 min; alarm to on-call", "kind": "reg", "basis": "USP659" },
+    { "id": "WH-SAMP", "name": "Sampling and dispensing booth", "area": "Warehouse", "grade": "D background, unidirectional airflow at the work surface", "temp": { "set": 20, "min": 18, "max": 24 }, "rh": { "min": 30, "max": 60 }, "dp": { "vs": "WH-AMB", "min": 10, "target": 15 }, "airflow": { "min": 0.36, "max": 0.54, "uom": "m/s", "kind": "guide", "basis": "ANNEX1" }, "ach": 20, "particles": "D", "monitoring": "Particles before each session; settle plate per session", "kind": "site", "basis": "CH5", "note": "API (OEB 3 assumed) is sampled and dispensed under downflow with HEPA exhaust." },
+    { "id": "MAL-2", "name": "Material airlock MAL-2", "area": "Airlock", "grade": "D (at rest, final stage)", "temp": { "set": 20, "min": 18, "max": 22 }, "rh": { "min": 30, "max": 60 }, "dp": { "vs": "WH-AMB", "min": 10, "target": 12 }, "ach": 40, "recoveryMin": 15, "particles": "D", "micro": "D", "monitoring": "In-situ particle counter each cycle; dP continuous; contact plates weekly", "kind": "guide", "basis": "ANNEX1", "note": "Annex 1 §4.14: the last stage of an airlock is, at rest, the same grade as the room it opens into." },
+    { "id": "GD-COR", "name": "Grade D corridor and PSA-L2", "area": "Cleanroom", "grade": "D", "temp": { "set": 20, "min": 18, "max": 22 }, "rh": { "min": 30, "max": 60 }, "dp": { "vs": "MAL-2", "min": 10, "target": 13 }, "ach": 20, "recoveryMin": 20, "particles": "D", "micro": "D", "monitoring": "Particles and micro per EM plan, monthly; dP continuous", "kind": "site", "basis": "ANNEX1" },
+    { "id": "GC-CMP", "name": "Compounding room, Line 2", "area": "Cleanroom", "grade": "C", "temp": { "set": 20, "min": 18, "max": 22 }, "rh": { "min": 30, "max": 60 }, "dp": { "vs": "GD-COR", "min": 10, "target": 15 }, "ach": 30, "recoveryMin": 20, "particles": "C", "micro": "C", "monitoring": "Particles and micro per EM plan, weekly; dP continuous", "kind": "site", "basis": "ANNEX1" },
+    { "id": "GB-FILL", "name": "Filling room background", "area": "Cleanroom", "grade": "B", "temp": { "set": 20, "min": 18, "max": 22 }, "rh": { "min": 30, "max": 60 }, "dp": { "vs": "GC-CMP", "min": 10, "target": 15 }, "ach": 50, "recoveryMin": 15, "particles": "B", "micro": "B", "monitoring": "Continuous particles during operation; active air, settle and contact plates each shift", "kind": "site", "basis": "ANNEX1" },
+    { "id": "GA-RABS", "name": "Filling zone inside the RABS", "area": "Cleanroom", "grade": "A", "temp": { "set": 20, "min": 18, "max": 22 }, "rh": { "min": 30, "max": 60 }, "dp": { "vs": "GB-FILL", "min": 10, "target": 15 }, "airflow": { "min": 0.36, "max": 0.54, "uom": "m/s", "kind": "guide", "basis": "ANNEX1" }, "particles": "A", "micro": "A", "monitoring": "Continuous particle monitoring for the whole fill; settle plates ≤ 4 h each; glove prints at exit", "kind": "reg", "basis": "ANNEX1" },
+    { "id": "QC-AL", "name": "At-line QC lab", "area": "QC lab", "grade": "CNC", "temp": { "set": 21, "min": 18, "max": 25 }, "rh": { "min": 30, "max": 70 }, "dp": null, "ach": 8, "monitoring": "Room temperature and RH logged; HPLC column oven controlled separately", "kind": "site", "basis": "CH3" }
+  ],
+
+  "gradeLimits": {
+    "basis": "ANNEX1",
+    "particles": {
+      "note": "Maximum particles per m³ (Annex 1 Table 5). In operation for Grade D is not predetermined: the site sets it from trends.",
+      "A": { "atRest": [3520, 29], "inOperation": [3520, 29] },
+      "B": { "atRest": [3520, 29], "inOperation": [352000, 2930] },
+      "C": { "atRest": [352000, 2930], "inOperation": [3520000, 29300] },
+      "D": { "atRest": [3520000, 29300], "inOperation": null }
+    },
+    "micro": {
+      "note": "Action limits, CFU (Annex 1 Table 6). Air per m³; settle plate 90 mm per 4 h; contact plate 55 mm per plate; glove print 5 fingers.",
+      "A": { "air": "no growth", "settle": "no growth", "contact": "no growth", "glove": "no growth" },
+      "B": { "air": 10, "settle": 5, "contact": 5, "glove": 5 },
+      "C": { "air": 100, "settle": 50, "contact": 25, "glove": null },
+      "D": { "air": 200, "settle": 100, "contact": 50, "glove": null }
+    },
+    "pressure": { "min": 10, "uom": "Pa", "kind": "guide", "text": "Between adjacent rooms of different grade, at least 10 Pa (guidance). Alarm after a delay that covers a normal door opening (site: 60 s)." },
+    "recovery": { "min": 15, "max": 20, "uom": "min", "kind": "guide", "text": "Clean-up from in-operation to at-rest limits (guidance value)." },
+    "requalification": { "AB": 6, "CD": 12, "uom": "months", "kind": "reg", "text": "Maximum interval for requalification: Grade A and B 6 months, C and D 12 months (Annex 1 §4.31)." }
+  },
+
+  "airlockRecipe": {
+    "id": "MAL2-MAT-01",
+    "version": "3",
+    "equipment": "MAL-2",
+    "agent": "Hydrogen peroxide 3 %, sterile, ready to use (sporicide)",
+    "wipe": "Isopropyl alcohol 70 % v/v in WFI, sterile-filtered 0.2 µm",
+    "simNote": "The simulation compresses each step to a few seconds. The record carries the real recipe values.",
+    "steps": [
+      { "step": "PRECHECK", "name": "Pre-cycle checks", "params": [
+        { "name": "Pressure MAL-2 vs warehouse", "min": 10, "uom": "Pa", "kind": "guide", "basis": "ANNEX1" },
+        { "name": "Doors", "text": "Interlocked: never both open", "kind": "reg", "basis": "ANNEX1" },
+        { "name": "Sporicide in-use life", "max": 7, "uom": "days since opening", "kind": "vendor", "basis": "USP1072" },
+        { "name": "Load on transfer table", "max": 30, "uom": "kg", "kind": "site" }
+      ]},
+      { "step": "SPRAY", "name": "Spray sporicide", "params": [
+        { "name": "Spray pressure", "min": 2.0, "max": 3.0, "uom": "bar", "kind": "vendor", "note": "Fault SPR-031 below 1.5 bar" },
+        { "name": "Coverage", "text": "All outer surfaces visibly wet", "kind": "site" },
+        { "name": "Agent temperature", "min": 15, "max": 25, "uom": "°C", "kind": "vendor" }
+      ]},
+      { "step": "CONTACT", "name": "Wet contact time", "params": [
+        { "name": "Contact time", "min": 5, "uom": "min", "kind": "method", "basis": "USP1072", "note": "Proven by the site's disinfectant efficacy study on the outer bag material" }
+      ]},
+      { "step": "WIPE", "name": "Wipe with 70 % IPA", "params": [
+        { "name": "Wipe", "text": "Sterile polyester wipe, one direction, residues removed", "kind": "site" },
+        { "name": "IPA dry time", "min": 1, "uom": "min", "kind": "site" }
+      ]},
+      { "step": "UNPACK", "name": "Remove outer layer", "params": [
+        { "name": "Outer bag", "text": "Removed and dropped to the CNC-side waste chute; inner bag stays closed", "kind": "site" },
+        { "name": "Inner layer integrity", "text": "Camera check: no tear, label readable", "kind": "site" }
+      ]},
+      { "step": "PURGE", "name": "Purge and particle check", "params": [
+        { "name": "Purge time", "min": 3, "uom": "min", "kind": "site", "note": "About 2 air changes at 40 ACH" },
+        { "name": "Particles ≥ 0.5 µm", "max": 3520000, "uom": "per m³", "kind": "reg", "basis": "ANNEX1" },
+        { "name": "Particles ≥ 5 µm", "max": 29300, "uom": "per m³", "kind": "reg", "basis": "ANNEX1" },
+        { "name": "Pressure Grade D vs MAL-2", "min": 10, "uom": "Pa", "kind": "guide", "basis": "ANNEX1" }
+      ]},
+      { "step": "TRANSFER", "name": "Inner door, onto CART-D-03", "params": [
+        { "name": "Clean-side cart status", "text": "Cleaned, clean hold time not exceeded (72 h)", "kind": "site" }
+      ]}
+    ],
+    "measured": { "dpOuter": 12.4, "dpInner": 13.1, "sprayBar": 2.4, "contactMin": 5.2, "purgeMin": 3.1, "particles05": 41200, "particles5": 310, "tempC": 20.6, "rh": 44 }
+  },
+
+  "materials": [
+    { "id": "M-20817", "category": "raw", "type": "API", "name": "Active substance M-20817", "grade": "In-house specification, Ph. Eur. general monograph 2034", "uom": "kg", "pack": "Supplier: double LDPE bags in an HDPE drum with silica-gel desiccant. Dispensed: kit container KC-40", "storage": "SC-CRT-DRY", "retestMonths": 24, "hazards": ["OEB 3 (assumed): handle under containment"], "sampling": "Every container: identity by handheld Raman. Full test on a composite sample.", "handling": "Hygroscopic: open only in WH-SAMP at ≤ 40 % RH. Bulk density about 0.5 g/mL (assumed), so 150 g fills about 300 mL of a KC-40", "basis": "ANNEX8" },
+    { "id": "M-10442", "category": "raw", "type": "Excipient", "name": "Mannitol, parenteral grade", "grade": "Ph. Eur. / USP-NF / JP, low endotoxin", "uom": "kg", "pack": "25 kg: triple LDPE liner in a fibre drum", "storage": "SC-CRT", "shelfLifeMonths": 48, "hazards": [], "sampling": "√n+1 containers, identity on every container (NIR)", "handling": "Tonicity agent, 50 mg/mL in the batch. A 25 kg drum is 50 times the YuMi payload, so it travels in kit 1 on a pallet AMR", "basis": "ANNEX8" },
+    { "id": "M-10458", "category": "raw", "type": "Excipient (surfactant)", "name": "Polysorbate 80, super-refined, low peroxide", "grade": "Ph. Eur. / USP-NF, parenteral grade", "uom": "kg", "pack": "Supplier: 500 g amber glass bottle under nitrogen. Dispensed: kit container KC-40 under nitrogen", "storage": "SC-CRT", "shelfLifeMonths": 36, "hazards": [], "sampling": "Identity on every container (FTIR); peroxide value on the CoA", "handling": "Protect from light. Oxidises in air: keep under nitrogen, use an opened bottle within 30 days (site)", "basis": "ANNEX8" },
+    { "id": "M-40210", "category": "raw", "type": "pH adjustment", "name": "Sodium hydroxide 1 M solution", "grade": "Ph. Eur., for pH adjustment", "uom": "L", "pack": "1 L HDPE bottle", "storage": "SC-CRT", "shelfLifeMonths": 24, "hazards": ["H290", "H314"], "sampling": "Identity and CoA check per lot", "basis": "GHS" },
+    { "id": "M-40211", "category": "raw", "type": "pH adjustment", "name": "Hydrochloric acid 1 M solution", "grade": "Ph. Eur., for pH adjustment", "uom": "L", "pack": "1 L HDPE bottle", "storage": "SC-CRT", "shelfLifeMonths": 24, "hazards": ["H290"], "sampling": "Identity and CoA check per lot", "basis": "GHS" },
+
+    { "id": "M-30101", "category": "packaging", "type": "Primary packaging", "name": "Vial 10R, Type I borosilicate, ready to use", "grade": "ISO 8362-1, USP <660>, depyrogenated and sterilised, nest and tub of 100", "uom": "pc", "pack": "Tub with Tyvek lid in double steam-permeable bag", "storage": "SC-CRT", "shelfLifeMonths": 36, "hazards": [], "sampling": "AQL visual on receipt; CoA for sterility and endotoxin", "basis": "ISO8362" },
+    { "id": "M-30102", "category": "packaging", "type": "Primary packaging", "name": "Stopper 20 mm, bromobutyl, fluoropolymer-coated, ready to use", "grade": "USP <381>, Ph. Eur. 3.2.9, steam-sterilised", "uom": "pc", "pack": "Bags of 2,000 in a rapid-transfer-port bag", "storage": "SC-ELASTO", "shelfLifeMonths": 36, "hazards": [], "sampling": "AQL visual; CoA", "basis": "USP381" },
+    { "id": "M-30210", "category": "packaging", "type": "Dispensing container", "name": "Kit container KC-40, amber HDPE, 40 × 100 × 90 mm", "grade": "Tare 60 g, 300 mL usable, tamper-evident cap, flat gripping faces, GS1 DataMatrix on the 100 × 90 face, gamma-irradiated", "uom": "pc", "pack": "Bags of 50, double-bagged", "storage": "SC-CRT", "shelfLifeMonths": 60, "hazards": [], "sampling": "AQL visual; dimensions on the first article", "handling": "Sized for the YuMi gripper: 40 mm grip width inside the 50 mm stroke. Inner bag stays on; outer bag comes off in MAL-2", "basis": "ABB" },
+    { "id": "M-30103", "category": "packaging", "type": "Secondary closure", "name": "Flip-off seal 20 mm, aluminium and polypropylene", "grade": "Supplier specification", "uom": "pc", "pack": "Cartons of 5,000, gamma-irradiated", "storage": "SC-CRT", "shelfLifeMonths": 60, "hazards": [], "sampling": "AQL visual", "basis": "CH5" },
+
+    { "id": "M-40201", "category": "consumable", "type": "Single-use", "name": "Single-use mixing bag assembly 500 L", "grade": "Multilayer PE/EVOH film, gamma 25–45 kGy, USP <665> extractables data", "uom": "ea", "pack": "Double-bagged, in a carton", "storage": "SC-CRT", "shelfLifeMonths": 36, "hazards": [], "sampling": "CoA and irradiation certificate per lot", "basis": "USP665" },
+    { "id": "M-40202", "category": "consumable", "type": "Single-use", "name": "Sterilising-grade filter capsule 0.2 µm PES, 10 inch", "grade": "Validated per ASTM F838, gamma-irradiated", "uom": "ea", "pack": "Double-bagged", "storage": "SC-CRT", "shelfLifeMonths": 36, "hazards": [], "sampling": "CoA per lot", "basis": "ASTMF838" },
+    { "id": "M-40203", "category": "consumable", "type": "Single-use", "name": "Tubing set, platinum-cured silicone, with aseptic connectors", "grade": "USP Class VI, gamma-irradiated", "uom": "ea", "pack": "Double-bagged", "storage": "SC-CRT", "shelfLifeMonths": 36, "hazards": [], "sampling": "CoA per lot", "basis": "USP665" },
+    { "id": "M-40204", "category": "consumable", "type": "Disinfectant", "name": "Isopropyl alcohol 70 % v/v, sterile, 1 L spray", "grade": "Made with WFI, 0.2 µm filtered, gamma-irradiated container", "uom": "ea", "pack": "1 L trigger spray, double-bagged", "storage": "SC-FLAM", "shelfLifeMonths": 24, "hazards": ["H225", "H319", "H336"], "sampling": "CoA and sterility certificate", "basis": "GHS" },
+    { "id": "M-40205", "category": "consumable", "type": "Disinfectant", "name": "Hydrogen peroxide 3 %, sterile sporicide, 5 L", "grade": "Ready to use, sterile-filtered, sporicidal per EN 17126", "uom": "ea", "pack": "5 L canister for the MAL-2 reservoir", "storage": "SC-CRT", "shelfLifeMonths": 18, "hazards": ["Per supplier SDS"], "sampling": "CoA; in-use life 7 days after opening", "basis": "USP1072" },
+    { "id": "M-40206", "category": "consumable", "type": "Cleanroom", "name": "Sterile wipes, polyester knit, 23 × 23 cm", "grade": "Laundered, gamma-irradiated, low particle", "uom": "ea", "pack": "Packs of 50, double-bagged", "storage": "SC-CRT", "shelfLifeMonths": 60, "hazards": [], "sampling": "CoA", "basis": "ANNEX1" },
+    { "id": "M-40207", "category": "consumable", "type": "Cleanroom", "name": "Sterile nitrile gloves, powder-free", "grade": "EN 374, EN 455, gamma-irradiated, double-bagged pairs", "uom": "pair", "pack": "Cartons of 200 pairs", "storage": "SC-CRT", "shelfLifeMonths": 60, "hazards": [], "sampling": "CoA", "basis": "ANNEX1" },
+    { "id": "M-40208", "category": "consumable", "type": "EM media", "name": "Settle plate 90 mm, TSA with neutralisers", "grade": "Triple-wrapped, irradiated, growth promotion certified", "uom": "ea", "pack": "Sleeves of 10", "storage": "SC-COLD", "shelfLifeMonths": 4, "hazards": [], "sampling": "Growth promotion CoA per lot", "basis": "ANNEX1" },
+    { "id": "M-40209", "category": "consumable", "type": "EM media", "name": "Contact plate 55 mm, TSA with lecithin and polysorbate 80", "grade": "Triple-wrapped, irradiated", "uom": "ea", "pack": "Sleeves of 20", "storage": "SC-COLD", "shelfLifeMonths": 4, "hazards": [], "sampling": "Growth promotion CoA per lot", "basis": "ANNEX1" },
+
+    { "id": "M-50301", "category": "lab", "type": "Chemical", "name": "Acetonitrile, HPLC gradient grade, ≥ 99.9 %", "grade": "UV cut-off ≤ 190 nm", "uom": "L", "pack": "2.5 L amber glass", "storage": "SC-FLAM", "shelfLifeMonths": 36, "hazards": ["H225", "H302+H312+H332", "H319"], "sampling": "CoA per lot", "basis": "GHS" },
+    { "id": "M-50302", "category": "lab", "type": "Chemical", "name": "Trifluoroacetic acid, HPLC grade, ≥ 99.5 %", "grade": "For mobile phase A, 0.1 % v/v in water", "uom": "mL", "pack": "10 × 1 mL ampoules", "storage": "SC-CRT", "shelfLifeMonths": 36, "hazards": ["H314", "H332", "H412"], "sampling": "CoA per lot", "basis": "GHS" },
+    { "id": "M-50303", "category": "lab", "type": "Reference standard", "name": "M-20817 primary reference standard", "grade": "In-house characterised, purity assigned", "uom": "vial", "pack": "100 mg amber vial, under nitrogen", "storage": "SC-COLD", "retestMonths": 12, "hazards": ["OEB 3 (assumed)"], "sampling": "Requalified yearly", "basis": "USP621" },
+    { "id": "M-50304", "category": "lab", "type": "Labware", "name": "HPLC vial 2 mL, amber, 9 mm screw cap with PTFE/silicone septum", "grade": "Type I glass, certified low adsorption", "uom": "ea", "pack": "Packs of 100", "storage": "SC-CRT", "shelfLifeMonths": null, "hazards": [], "sampling": "None", "basis": "SLAS" },
+    { "id": "M-50305", "category": "lab", "type": "Labware", "name": "Syringe filter 0.45 µm hydrophilic PVDF, 25 mm", "grade": "Low extractables, certified for HPLC", "uom": "ea", "pack": "Packs of 100", "storage": "SC-CRT", "shelfLifeMonths": 60, "hazards": [], "sampling": "Filter compatibility shown in method validation", "basis": "USP621" },
+    { "id": "M-50306", "category": "lab", "type": "Labware", "name": "Pipette tips 1,000 µL, filtered, sterile, for Andrew+", "grade": "Polypropylene, RNase/DNase-free, low retention", "uom": "ea", "pack": "Racks of 96", "storage": "SC-CRT", "shelfLifeMonths": 60, "hazards": [], "sampling": "None", "basis": "ISO8655" },
+    { "id": "M-50307", "category": "lab", "type": "Labware", "name": "96 deep-well plate 2 mL, polypropylene", "grade": "SBS footprint 127.76 × 85.48 mm", "uom": "ea", "pack": "Cases of 50", "storage": "SC-CRT", "shelfLifeMonths": null, "hazards": [], "sampling": "None", "basis": "SLAS" },
+    { "id": "M-50308", "category": "lab", "type": "Chemical", "name": "pH buffers 4.01 / 7.00 / 10.01, traceable", "grade": "Certified, traceable to NIST/PTB", "uom": "ea", "pack": "500 mL bottles", "storage": "SC-CRT", "shelfLifeMonths": 24, "hazards": [], "sampling": "CoA", "basis": "CH3" },
+    { "id": "M-50309", "category": "lab", "type": "Labware", "name": "HPLC column C18, 150 × 4.6 mm, 3.5 µm", "grade": "Method ASSAY-12 column, qualified lot", "uom": "ea", "pack": "Single", "storage": "SC-CRT", "shelfLifeMonths": null, "hazards": [], "sampling": "Column performance in SST", "basis": "USP621" },
+
+    { "id": "SP-AL-001", "category": "spare", "type": "GMP spare, like-for-like", "name": "HEPA filter H14 (EN 1822), 610 × 610 × 66 mm, MAL-2 supply", "grade": "Factory scan-tested, certificate per filter", "uom": "ea", "pack": "Sealed carton, upright", "storage": "SC-MRO", "shelfLifeMonths": null, "hazards": [], "sampling": "Certificate check; leak test after installation", "equipment": "MAL-2", "criticality": "A", "basis": "ISO14644" },
+    { "id": "SP-AL-002", "category": "spare", "type": "GMP spare, like-for-like", "name": "Spray nozzle set, 316L, MAL-2", "grade": "Same part number as qualified", "uom": "set", "pack": "Sealed bag", "storage": "SC-MRO", "shelfLifeMonths": null, "hazards": [], "sampling": "Spray pattern test after fitting", "equipment": "MAL-2", "criticality": "A", "basis": "ANNEX15" },
+    { "id": "SP-AL-003", "category": "spare", "type": "GMP spare, like-for-like", "name": "Inflatable door seal, silicone (FDA 21 CFR 177.2600)", "grade": "Same part number as qualified", "uom": "ea", "pack": "Sealed bag, dark", "storage": "SC-ELASTO", "shelfLifeMonths": 60, "hazards": [], "sampling": "Pressure decay test after fitting", "equipment": "MAL-2", "criticality": "B", "basis": "ISO2230" },
+    { "id": "SP-AL-004", "category": "spare", "type": "GMP spare, like-for-like", "name": "Differential pressure transmitter 0–100 Pa, calibrated", "grade": "Calibration certificate, ±0.5 Pa", "uom": "ea", "pack": "Sealed carton", "storage": "SC-MRO", "shelfLifeMonths": null, "hazards": [], "sampling": "Loop check after fitting", "equipment": "MAL-2", "criticality": "A", "basis": "CH3" },
+    { "id": "SP-MO-001", "category": "spare", "type": "Robot spare", "name": "YuMi gripper finger set, PA12, ESD", "grade": "Drawing rev C", "uom": "set", "pack": "Bag", "storage": "SC-MRO", "shelfLifeMonths": null, "hazards": [], "sampling": "Pick test after fitting", "equipment": "YUMI-MOMA-1", "criticality": "A", "basis": "ABB" },
+    { "id": "SP-MO-002", "category": "spare", "type": "Robot spare", "name": "Mobile base Li-ion battery pack", "grade": "Vendor part", "uom": "ea", "pack": "UN 3480 packing, 30–50 % charge", "storage": "SC-MRO", "shelfLifeMonths": 12, "hazards": ["Li-ion: store at 30–50 % charge, fire-safe cabinet"], "sampling": "None", "equipment": "YUMI-MOMA-1", "criticality": "B", "basis": "ABB" },
+    { "id": "SP-SM-001", "category": "spare", "type": "Robot spare", "name": "Sterimove drive wheel, polyurethane", "grade": "Vendor part, cleanroom-compatible", "uom": "ea", "pack": "Sealed bag", "storage": "SC-MRO", "shelfLifeMonths": null, "hazards": [], "sampling": "None", "equipment": "STERIMOVE-1", "criticality": "B", "basis": "STAUBLI" },
+    { "id": "SP-KX-001", "category": "spare", "type": "Equipment spare", "name": "Kardex lift toothed belt", "grade": "Vendor part", "uom": "ea", "pack": "Carton", "storage": "SC-MRO", "shelfLifeMonths": null, "hazards": [], "sampling": "None", "equipment": "KARDEX-1", "criticality": "B", "basis": "CH3" },
+    { "id": "SP-FL-001", "category": "spare", "type": "Product-contact part", "name": "Filling needle set, 316L, electropolished", "grade": "Same part number as qualified", "uom": "set", "pack": "Sealed bag", "storage": "SC-MRO", "shelfLifeMonths": null, "hazards": [], "sampling": "Cleaned and sterilised before use", "equipment": "FILLER-L2", "criticality": "A", "basis": "ANNEX15" },
+    { "id": "SP-HP-001", "category": "spare", "type": "Lab spare", "name": "HPLC deuterium lamp", "grade": "Vendor part", "uom": "ea", "pack": "Carton", "storage": "SC-MRO", "shelfLifeMonths": null, "hazards": [], "sampling": "Wavelength and intensity test after fitting", "equipment": "HPLC-1", "criticality": "B", "basis": "USP621" },
+    { "id": "SP-HP-002", "category": "spare", "type": "Lab spare", "name": "HPLC pump seal and check-valve kit", "grade": "Vendor part", "uom": "kit", "pack": "Carton", "storage": "SC-MRO", "shelfLifeMonths": null, "hazards": [], "sampling": "Flow accuracy test after fitting", "equipment": "HPLC-1", "criticality": "B", "basis": "USP621" }
+  ],
+
+  "lots": [
+    { "lot": "L2402-11", "material": "M-20817", "qty": 0.9, "location": "KDX-T09", "status": "released", "retest": "2026-12-20", "received": "2024-03-04" },
+    { "lot": "L2409-03", "material": "M-20817", "qty": 1.2, "location": "WH-Q", "status": "quarantine", "retest": "2028-09-30", "received": "2026-11-27", "note": "QC testing, due 2026-12-12" },
+    { "lot": "L2311-07", "material": "M-10442", "qty": 125, "location": "WH-PAL-03", "status": "released", "expiry": "2027-11-30", "received": "2023-12-11" },
+    { "lot": "L2405-02", "material": "M-10442", "qty": 200, "location": "WH-PAL-04", "status": "released", "expiry": "2028-04-30", "received": "2024-06-03" },
+    { "lot": "L2411-09", "material": "M-10442", "qty": 300, "location": "WH-Q", "status": "quarantine", "expiry": "2030-10-31", "received": "2026-12-02" },
+    { "lot": "L2410-05", "material": "M-10458", "qty": 1.4, "location": "KDX-T15", "status": "released", "expiry": "2027-10-31", "received": "2024-11-18" },
+    { "lot": "NaOH-2610-4", "material": "M-40210", "qty": 18, "location": "WH-R2", "status": "released", "expiry": "2028-10-31", "received": "2026-10-20" },
+    { "lot": "HCl-2609-1", "material": "M-40211", "qty": 14, "location": "WH-R2", "status": "released", "expiry": "2028-09-30", "received": "2026-09-14" },
+    { "lot": "V10R-2608", "material": "M-30101", "qty": 96000, "location": "WH-P1", "status": "released", "expiry": "2029-08-31", "received": "2026-08-25" },
+    { "lot": "V10R-2611", "material": "M-30101", "qty": 48000, "location": "WH-Q", "status": "quarantine", "expiry": "2029-11-30", "received": "2026-12-01" },
+    { "lot": "KC40-2609", "material": "M-30210", "qty": 350, "location": "WH-P1", "status": "released", "expiry": "2031-09-30", "received": "2026-09-15" },
+    { "lot": "ST20-2607", "material": "M-30102", "qty": 60000, "location": "WH-P2", "status": "released", "expiry": "2029-07-31", "received": "2026-07-29" },
+    { "lot": "FO20-2603", "material": "M-30103", "qty": 150000, "location": "WH-P2", "status": "released", "expiry": "2031-03-31", "received": "2026-03-16" },
+    { "lot": "SUB500-2606", "material": "M-40201", "qty": 6, "location": "WH-C1", "status": "released", "expiry": "2029-06-30", "received": "2026-06-22" },
+    { "lot": "FC02-2609", "material": "M-40202", "qty": 12, "location": "WH-C1", "status": "released", "expiry": "2029-09-30", "received": "2026-09-30" },
+    { "lot": "TS-2610", "material": "M-40203", "qty": 12, "location": "WH-C1", "status": "released", "expiry": "2029-10-31", "received": "2026-10-28" },
+    { "lot": "IPA-2611", "material": "M-40204", "qty": 180, "location": "WH-FLAM", "status": "released", "expiry": "2028-11-30", "received": "2026-11-18" },
+    { "lot": "HP3-2610", "material": "M-40205", "qty": 3, "location": "WH-C2", "status": "released", "expiry": "2028-04-30", "received": "2026-10-30" },
+    { "lot": "WP-2605", "material": "M-40206", "qty": 4000, "location": "WH-C2", "status": "released", "expiry": "2031-05-31", "received": "2026-05-12" },
+    { "lot": "GL-2609", "material": "M-40207", "qty": 3000, "location": "WH-C2", "status": "released", "expiry": "2031-09-30", "received": "2026-09-08" },
+    { "lot": "SP90-2611", "material": "M-40208", "qty": 400, "location": "WH-COLD", "status": "released", "expiry": "2027-03-15", "received": "2026-11-16" },
+    { "lot": "CP55-2610", "material": "M-40209", "qty": 240, "location": "WH-COLD", "status": "released", "expiry": "2027-01-10", "received": "2026-10-12" },
+    { "lot": "ACN-2610", "material": "M-50301", "qty": 30, "location": "WH-FLAM", "status": "released", "expiry": "2029-10-31", "received": "2026-10-06" },
+    { "lot": "TFA-2604", "material": "M-50302", "qty": 40, "location": "WH-R2", "status": "released", "expiry": "2029-04-30", "received": "2026-04-21" },
+    { "lot": "RS-M20817-05", "material": "M-50303", "qty": 6, "location": "WH-COLD", "status": "released", "retest": "2027-05-31", "received": "2026-05-29" },
+    { "lot": "HV2-2607", "material": "M-50304", "qty": 5000, "location": "WH-L1", "status": "released", "expiry": null, "received": "2026-07-14" },
+    { "lot": "SF45-2608", "material": "M-50305", "qty": 900, "location": "WH-L1", "status": "released", "expiry": "2031-08-31", "received": "2026-08-18" },
+    { "lot": "TIP1K-2610", "material": "M-50306", "qty": 4800, "location": "WH-L1", "status": "released", "expiry": "2031-10-31", "received": "2026-10-09" },
+    { "lot": "DW96-2606", "material": "M-50307", "qty": 200, "location": "WH-L1", "status": "released", "expiry": null, "received": "2026-06-30" },
+    { "lot": "PHB-2609", "material": "M-50308", "qty": 6, "location": "WH-L1", "status": "released", "expiry": "2028-09-30", "received": "2026-09-22" },
+    { "lot": "COL-2605", "material": "M-50309", "qty": 3, "location": "WH-L1", "status": "released", "expiry": null, "received": "2026-05-04" },
+    { "lot": "SP-AL-001", "material": "SP-AL-001", "qty": 1, "location": "MRO-A1", "status": "released", "expiry": null, "received": "2025-03-02" },
+    { "lot": "SP-AL-002", "material": "SP-AL-002", "qty": 3, "location": "MRO-A1", "status": "released", "expiry": null, "received": "2026-01-15" },
+    { "lot": "SP-AL-003", "material": "SP-AL-003", "qty": 2, "location": "MRO-E1", "status": "released", "expiry": "2029-02-28", "received": "2024-03-01" },
+    { "lot": "SP-AL-004", "material": "SP-AL-004", "qty": 1, "location": "MRO-A2", "status": "released", "expiry": null, "received": "2025-11-20" },
+    { "lot": "SP-MO-001", "material": "SP-MO-001", "qty": 0, "location": "MRO-B1", "status": "released", "expiry": null, "received": null },
+    { "lot": "SP-MO-002", "material": "SP-MO-002", "qty": 1, "location": "MRO-B2", "status": "released", "expiry": "2027-06-30", "received": "2026-06-30" },
+    { "lot": "SP-SM-001", "material": "SP-SM-001", "qty": 2, "location": "MRO-B1", "status": "released", "expiry": null, "received": "2026-02-10" },
+    { "lot": "SP-KX-001", "material": "SP-KX-001", "qty": 1, "location": "MRO-C1", "status": "released", "expiry": null, "received": "2025-09-09" },
+    { "lot": "SP-FL-001", "material": "SP-FL-001", "qty": 4, "location": "MRO-A3", "status": "released", "expiry": null, "received": "2026-04-14" },
+    { "lot": "SP-HP-001", "material": "SP-HP-001", "qty": 1, "location": "MRO-C2", "status": "released", "expiry": null, "received": "2026-03-03" },
+    { "lot": "SP-HP-002", "material": "SP-HP-002", "qty": 2, "location": "MRO-C2", "status": "released", "expiry": null, "received": "2026-03-03" }
+  ],
+
+  "stockPolicy": [
+    { "material": "M-20817", "min": 0.3, "rop": 1.0, "max": 3.0, "leadDays": 90, "dailyUse": 0.03 },
+    { "material": "M-10442", "min": 100, "rop": 250, "max": 750, "leadDays": 28, "dailyUse": 5 },
+    { "material": "M-10458", "min": 0.3, "rop": 0.6, "max": 2.0, "leadDays": 28, "dailyUse": 0.02 },
+    { "material": "M-30210", "min": 100, "rop": 150, "max": 500, "leadDays": 21, "dailyUse": 2 },
+    { "material": "M-40210", "min": 4, "rop": 8, "max": 24, "leadDays": 14, "dailyUse": 0.2 },
+    { "material": "M-40211", "min": 4, "rop": 8, "max": 24, "leadDays": 14, "dailyUse": 0.2 },
+    { "material": "M-30101", "min": 48000, "rop": 96000, "max": 240000, "leadDays": 70, "dailyUse": 960 },
+    { "material": "M-30102", "min": 50000, "rop": 75000, "max": 200000, "leadDays": 56, "dailyUse": 960 },
+    { "material": "M-30103", "min": 50000, "rop": 75000, "max": 250000, "leadDays": 42, "dailyUse": 960 },
+    { "material": "M-40201", "min": 2, "rop": 4, "max": 10, "leadDays": 84, "dailyUse": 0.1 },
+    { "material": "M-40202", "min": 4, "rop": 8, "max": 20, "leadDays": 56, "dailyUse": 0.2 },
+    { "material": "M-40203", "min": 4, "rop": 8, "max": 20, "leadDays": 42, "dailyUse": 0.1 },
+    { "material": "M-40204", "min": 60, "rop": 100, "max": 300, "leadDays": 21, "dailyUse": 4 },
+    { "material": "M-40205", "min": 2, "rop": 4, "max": 12, "leadDays": 21, "dailyUse": 0.15 },
+    { "material": "M-40206", "min": 1000, "rop": 2000, "max": 6000, "leadDays": 28, "dailyUse": 60 },
+    { "material": "M-40207", "min": 800, "rop": 1500, "max": 5000, "leadDays": 28, "dailyUse": 40 },
+    { "material": "M-40208", "min": 120, "rop": 200, "max": 600, "leadDays": 14, "dailyUse": 12 },
+    { "material": "M-40209", "min": 120, "rop": 200, "max": 600, "leadDays": 14, "dailyUse": 15 },
+    { "material": "M-50301", "min": 10, "rop": 20, "max": 60, "leadDays": 10, "dailyUse": 1.2 },
+    { "material": "M-50302", "min": 10, "rop": 20, "max": 60, "leadDays": 10, "dailyUse": 0.5 },
+    { "material": "M-50303", "min": 2, "rop": 4, "max": 10, "leadDays": 60, "dailyUse": 0.05 },
+    { "material": "M-50304", "min": 1000, "rop": 2000, "max": 8000, "leadDays": 14, "dailyUse": 40 },
+    { "material": "M-50305", "min": 200, "rop": 400, "max": 1500, "leadDays": 14, "dailyUse": 10 },
+    { "material": "M-50306", "min": 1920, "rop": 2880, "max": 9600, "leadDays": 14, "dailyUse": 96 },
+    { "material": "M-50307", "min": 50, "rop": 100, "max": 300, "leadDays": 14, "dailyUse": 2 },
+    { "material": "M-50308", "min": 3, "rop": 4, "max": 12, "leadDays": 14, "dailyUse": 0.1 },
+    { "material": "M-50309", "min": 2, "rop": 2, "max": 6, "leadDays": 30, "dailyUse": 0.02 },
+    { "material": "SP-AL-001", "min": 2, "rop": 2, "max": 4, "leadDays": 42, "dailyUse": null },
+    { "material": "SP-AL-002", "min": 1, "rop": 2, "max": 4, "leadDays": 28, "dailyUse": null },
+    { "material": "SP-AL-003", "min": 1, "rop": 1, "max": 3, "leadDays": 35, "dailyUse": null },
+    { "material": "SP-AL-004", "min": 1, "rop": 1, "max": 2, "leadDays": 21, "dailyUse": null },
+    { "material": "SP-MO-001", "min": 2, "rop": 2, "max": 6, "leadDays": 21, "dailyUse": null },
+    { "material": "SP-MO-002", "min": 1, "rop": 1, "max": 2, "leadDays": 56, "dailyUse": null },
+    { "material": "SP-SM-001", "min": 2, "rop": 2, "max": 4, "leadDays": 42, "dailyUse": null },
+    { "material": "SP-KX-001", "min": 1, "rop": 1, "max": 2, "leadDays": 21, "dailyUse": null },
+    { "material": "SP-FL-001", "min": 2, "rop": 2, "max": 6, "leadDays": 49, "dailyUse": null },
+    { "material": "SP-HP-001", "min": 1, "rop": 1, "max": 2, "leadDays": 14, "dailyUse": null },
+    { "material": "SP-HP-002", "min": 1, "rop": 1, "max": 3, "leadDays": 14, "dailyUse": null }
+  ],
+
+  "equipment": [
+    { "id": "KARDEX-1", "name": "Kardex Remstar vertical lift module", "area": "Warehouse", "zone": "WH-AMB", "gmp": "Indirect: stores GMP materials", "qualification": "Qualified (IQ/OQ 2024)", "limits": [
+        { "name": "Tray presented to pick-ready", "max": 60, "uom": "s", "kind": "site" },
+        { "name": "Interior temperature (mapped)", "min": 15, "max": 25, "uom": "°C", "kind": "site", "basis": "WHO961" }],
+      "plans": [
+        { "id": "PM-KX-01", "task": "Vendor preventive maintenance", "type": "PM", "every": 6, "unit": "months", "last": "2026-07-01", "gate": "warn", "basis": "CH3" },
+        { "id": "SF-KX-01", "task": "Access-opening light curtain function test", "type": "Safety", "every": 1, "unit": "days", "last": "2026-12-08", "gate": "block", "basis": "ISO3691" },
+        { "id": "MAP-KX-01", "task": "Temperature mapping of the tower, summer and winter", "type": "Qualification", "every": 12, "unit": "months", "last": "2026-03-10", "gate": "warn", "basis": "WHO961" }] },
+    { "id": "YUMI-MOMA-1", "name": "ABB YuMi IRB 14000 on mobile base", "area": "Warehouse", "zone": "WH-AMB", "gmp": "Indirect: carries GMP materials", "qualification": "Qualified for warehouse and AL-OUT", "limits": [
+        { "name": "Payload per arm", "max": 0.5, "uom": "kg", "kind": "vendor", "basis": "ABB" },
+        { "name": "Gross mass per item (design limit)", "max": 0.45, "uom": "kg", "kind": "site", "note": "90 % of the rated payload" },
+        { "name": "Grip width", "max": 50, "uom": "mm", "kind": "vendor", "basis": "ABB", "note": "KC-40 is 40 mm wide" },
+        { "name": "Speed near people", "max": 0.3, "uom": "m/s", "kind": "site", "basis": "ISO3691" },
+        { "name": "Battery at mission start", "min": 30, "uom": "%", "kind": "site" }],
+      "plans": [
+        { "id": "SF-MO-01", "task": "Safety function test: protective stop, scanner fields", "type": "Safety", "every": 1, "unit": "months", "last": "2026-11-20", "gate": "block", "basis": "ISO3691" },
+        { "id": "WR-MO-01", "task": "Gripper fingers: inspect and replace", "type": "PM", "everyCount": 2000, "unit": "picks", "used": 1880, "gate": "warn", "basis": "ABB" },
+        { "id": "PM-MO-01", "task": "Vendor annual maintenance (arms, base, drives)", "type": "PM", "every": 12, "unit": "months", "last": "2026-02-15", "gate": "warn", "basis": "ABB" },
+        { "id": "BT-MO-01", "task": "Battery health check", "type": "PM", "every": 3, "unit": "months", "last": "2026-10-01", "gate": "warn", "basis": "ABB" }] },
+    { "id": "MAL-2", "name": "Automated material airlock MAL-2", "area": "Airlock", "zone": "MAL-2", "gmp": "Direct: contamination control", "qualification": "Qualified, recipe MAL2-MAT-01 v3 validated", "limits": [
+        { "name": "Pressure vs warehouse", "min": 10, "uom": "Pa", "kind": "guide", "basis": "ANNEX1" },
+        { "name": "Spray pressure", "min": 2.0, "max": 3.0, "uom": "bar", "kind": "vendor" },
+        { "name": "Particles ≥ 0.5 µm at rest", "max": 3520000, "uom": "per m³", "kind": "reg", "basis": "ANNEX1" }],
+      "plans": [
+        { "id": "RQ-AL-01", "task": "Requalification: airflow, pressure, recovery, classification", "type": "Qualification", "every": 12, "unit": "months", "last": "2026-03-04", "gate": "block", "basis": "ANNEX1" },
+        { "id": "LT-AL-01", "task": "HEPA filter leak test (ISO 14644-3 aerosol scan)", "type": "Qualification", "every": 12, "unit": "months", "last": "2026-03-04", "gate": "block", "basis": "ISO14644" },
+        { "id": "CA-AL-01", "task": "Calibrate differential pressure transmitters", "type": "Calibration", "every": 12, "unit": "months", "last": "2025-12-15", "gate": "block", "basis": "CH3" },
+        { "id": "CA-AL-02", "task": "Calibrate in-situ particle counter", "type": "Calibration", "every": 12, "unit": "months", "last": "2026-01-20", "gate": "block", "basis": "ISO21501" },
+        { "id": "PM-AL-01", "task": "Spray nozzles: inspect, spray pattern test", "type": "PM", "every": 1, "unit": "months", "last": "2026-11-10", "gate": "warn", "basis": "ANNEX15" },
+        { "id": "CL-AL-01", "task": "Change sporicide reservoir (in-use life 7 days)", "type": "Cleaning", "every": 7, "unit": "days", "last": "2026-12-03", "gate": "block", "basis": "USP1072" },
+        { "id": "PM-AL-02", "task": "Replace inflatable door seals", "type": "PM", "every": 24, "unit": "months", "last": "2025-03-04", "gate": "warn", "basis": "ANNEX15" }] },
+    { "id": "LD90-1", "name": "Omron LD-90 with roller top", "area": "Warehouse", "zone": "WH-AMB", "gmp": "Indirect: moves released stock in totes inside the warehouse", "qualification": "Qualified for the west aisle (CH-L, WH-P1, WH-SAMP)", "limits": [
+        { "name": "Footprint", "text": "699 × 500 × 383 mm", "kind": "vendor", "basis": "OMRON" },
+        { "name": "Payload", "max": 90, "uom": "kg", "kind": "vendor", "basis": "OMRON" },
+        { "name": "Speed in the aisle", "max": 1.0, "uom": "m/s", "kind": "site", "basis": "ISO3691" },
+        { "name": "Battery at mission start", "min": 30, "uom": "%", "kind": "site" }],
+      "plans": [
+        { "id": "SF-LD-01", "task": "Safety scanner fields and protective stop test", "type": "Safety", "every": 1, "unit": "months", "last": "2026-11-20", "gate": "block", "basis": "ISO3691" },
+        { "id": "PM-LD-01", "task": "Roller top: belt tension and transfer sensors", "type": "PM", "every": 3, "unit": "months", "last": "2026-10-02", "gate": "warn", "basis": "OMRON" },
+        { "id": "PM-LD-02", "task": "Vendor annual maintenance", "type": "PM", "every": 12, "unit": "months", "last": "2026-06-15", "gate": "warn", "basis": "OMRON" }] },
+    { "id": "STERIMOVE-1", "name": "Stäubli Sterimove cleanroom AMR", "area": "Cleanroom", "zone": "GD-COR", "gmp": "Indirect: moves materials and samples in Grade D", "qualification": "Qualified for Grade D route", "limits": [
+        { "name": "Footprint", "text": "804 × 701 × 575 mm", "kind": "vendor", "basis": "STAUBLI" },
+        { "name": "Speed in corridor", "max": 0.5, "uom": "m/s", "kind": "site" },
+        { "name": "Battery at mission start", "min": 30, "uom": "%", "kind": "site" }],
+      "plans": [
+        { "id": "CL-SM-01", "task": "Clean with 70 % IPA; sporicide weekly", "type": "Cleaning", "every": 1, "unit": "days", "last": "2026-12-08", "gate": "block", "basis": "ANNEX1" },
+        { "id": "SF-SM-01", "task": "Safety scanner and protective stop test", "type": "Safety", "every": 1, "unit": "months", "last": "2026-11-25", "gate": "block", "basis": "ISO3691" },
+        { "id": "PM-SM-01", "task": "Drive wheels: wear check", "type": "PM", "every": 1, "unit": "months", "last": "2026-11-12", "gate": "warn", "basis": "STAUBLI" },
+        { "id": "PM-SM-02", "task": "Vendor annual maintenance", "type": "PM", "every": 12, "unit": "months", "last": "2026-05-20", "gate": "warn", "basis": "STAUBLI" }] },
+    { "id": "FILLER-L2", "name": "Line 2 aseptic filling machine in RABS", "area": "Cleanroom", "zone": "GA-RABS", "gmp": "Direct: product contact", "qualification": "Qualified; last aseptic process simulation passed", "limits": [
+        { "name": "Fill volume", "target": "10.3", "min": 10.2, "max": 10.4, "uom": "mL", "kind": "site", "note": "10.0 mL label plus overfill for extractable volume (Ph. Eur. 2.9.17)" },
+        { "name": "Airflow at working height", "min": 0.36, "max": 0.54, "uom": "m/s", "kind": "guide", "basis": "ANNEX1" }],
+      "plans": [
+        { "id": "APS-L2-01", "task": "Aseptic process simulation (media fill)", "type": "Qualification", "every": 6, "unit": "months", "last": "2026-08-14", "gate": "block", "basis": "ANNEX1" },
+        { "id": "GL-L2-01", "task": "RABS glove integrity test", "type": "PM", "every": 1, "unit": "batches", "last": "2026-12-08", "gate": "block", "basis": "ANNEX1" },
+        { "id": "PM-L2-01", "task": "Vendor preventive maintenance", "type": "PM", "every": 6, "unit": "months", "last": "2026-06-30", "gate": "warn", "basis": "CH3" }] },
+    { "id": "BAL-L2", "name": "IPC balance, Line 2", "area": "Cleanroom", "zone": "GB-FILL", "gmp": "Direct: in-process control", "qualification": "Qualified", "limits": [
+        { "name": "Minimum weight", "min": 2.0, "uom": "g", "kind": "reg", "basis": "USP41" }],
+      "plans": [
+        { "id": "CK-BL-01", "task": "Daily check with test weights", "type": "Calibration", "every": 1, "unit": "days", "last": "2026-12-08", "gate": "block", "basis": "USP41" },
+        { "id": "CA-BL-01", "task": "Annual calibration by accredited lab", "type": "Calibration", "every": 12, "unit": "months", "last": "2025-12-11", "gate": "block", "basis": "USP41" }] },
+    { "id": "HPLC-1", "name": "HPLC system, at-line QC lab", "area": "QC lab", "zone": "QC-AL", "gmp": "Direct: release testing", "qualification": "Qualified (OQ/PQ 2026-04)", "limits": [
+        { "name": "Column oven", "target": "30", "min": 28, "max": 32, "uom": "°C", "kind": "method" }],
+      "plans": [
+        { "id": "PQ-HP-01", "task": "Preventive maintenance and performance qualification", "type": "Qualification", "every": 12, "unit": "months", "last": "2026-04-08", "gate": "block", "basis": "USP621" },
+        { "id": "LP-HP-01", "task": "Deuterium lamp replacement", "type": "PM", "everyCount": 2000, "unit": "hours", "used": 1640, "gate": "warn", "basis": "USP621" },
+        { "id": "SST-HP-01", "task": "System suitability", "type": "Calibration", "every": 1, "unit": "runs", "last": "2026-12-08", "gate": "block", "basis": "USP621" }] },
+    { "id": "ANDREW-1", "name": "Waters Andrew+ pipetting robot", "area": "QC lab", "zone": "QC-AL", "gmp": "Direct: sample preparation", "qualification": "Qualified", "limits": [
+        { "name": "Pipette error at 1,000 µL", "max": 0.8, "uom": "%", "kind": "reg", "basis": "ISO8655" }],
+      "plans": [
+        { "id": "CA-AN-01", "task": "Gravimetric pipette calibration", "type": "Calibration", "every": 6, "unit": "months", "last": "2026-05-30", "gate": "block", "basis": "ISO8655" }] }
+  ],
+
+  "carrierRule": "WMS assigns every kit line to a carrier when it creates the warehouse tasks. A line goes to the YuMi kit only if it is dispensed into a KC-40 and its gross mass is at most 0.45 kg; everything else goes on a pallet. The rule follows the robots' limits, so a heavier line can never be sent to the YuMi.",
+  "carriers": [
+    { "id": "YUMI-MOMA-1", "name": "ABB YuMi MoMa with cart CART-W-07", "kits": ["2 of 3"], "route": "Kardex KDX to airlock MAL-2 (AL-OUT); never enters Grade D", "accepts": "Kit containers KC-40, one per grasp, up to 6 on the cart", "rules": [
+        { "name": "Gross mass per item", "max": 0.45, "uom": "kg", "kind": "site", "note": "Design limit: 90 % of 0.5 kg per arm" },
+        { "name": "Grip width", "max": 50, "uom": "mm", "kind": "vendor", "basis": "ABB" },
+        { "name": "Label", "text": "GS1 DataMatrix readable on the 100 × 90 mm face", "kind": "site" }] },
+    { "id": "STERIMOVE-1", "name": "Stäubli Sterimove with clean-side cart CART-D-03", "kits": ["2 of 3"], "route": "MAL-2 (AL-IN) to PSA-L2, Grade D only", "accepts": "The clean-side cart as loaded by MAL-2", "rules": [
+        { "name": "Footprint", "text": "804 × 701 × 575 mm", "kind": "vendor", "basis": "STAUBLI" },
+        { "name": "Cart load", "max": 30, "uom": "kg", "kind": "site" }] },
+    { "id": "LD90-1", "name": "Omron LD-90 with roller top", "kits": ["3 of 3 (restock of the dispensing booth)"], "route": "Warehouse west aisle: WH-P1 pick face to the WH-SAMP hatch; never leaves the warehouse", "accepts": "One Euro tote 600 × 400 mm of released stock", "rules": [
+        { "name": "Footprint", "text": "699 × 500 × 383 mm", "kind": "vendor", "basis": "OMRON" },
+        { "name": "Payload", "max": 90, "uom": "kg", "kind": "vendor", "basis": "OMRON" },
+        { "name": "Stock status", "text": "Released stock only; quarantine moves stay with people", "kind": "site" }] },
+    { "id": "PALLET-AMR", "name": "Pallet AMR (outside this use case)", "kits": ["1 of 3", "3 of 3"], "route": "Warehouse to PSA-L2 through pallet airlock MAL-1", "accepts": "Drums, cartons and tubs on a cleanroom pallet", "rules": [
+        { "name": "Pallet load", "max": 500, "uom": "kg", "kind": "site" },
+        { "name": "Transfer", "text": "Outer packaging removed and pallet changed at MAL-1", "kind": "site", "basis": "ANNEX1" }] }
+  ],
+
+  "bom": {
+    "order": "24-117",
+    "product": "DP-24 solution for injection, 0.3 mg/mL, 10 mL in 10R vial",
+    "formula": "Per mL: API M-20817 0.3 mg, mannitol 50 mg, polysorbate 80 0.2 mg, NaOH or HCl to pH 6.8–7.2, WFI to 1 mL",
+    "batchL": 500,
+    "units": 48000,
+    "kits": [
+      { "kit": "1 of 3", "name": "Bulk excipient and compounding consumables", "neededBy": "12:30", "carrier": "Pallet AMR through MAL-1 (outside this use case)", "lines": [
+        { "material": "M-10442", "lot": "L2311-07", "qty": 25, "uom": "kg", "note": "50 mg/mL × 500 L; one 25 kg drum, too heavy for the YuMi" },
+        { "material": "M-40201", "qty": 1, "uom": "ea" }, { "material": "M-40202", "qty": 2, "uom": "ea", "note": "Two filters in series" },
+        { "material": "M-40203", "qty": 2, "uom": "ea" }, { "material": "M-40210", "qty": 1, "uom": "L" }, { "material": "M-40211", "qty": 1, "uom": "L" }] },
+      { "kit": "2 of 3", "name": "Dispensed API and polysorbate 80", "neededBy": "14:00", "carrier": "YuMi MoMa, MAL-2, then Sterimove (this use case)", "lines": [
+        { "material": "M-10458", "lot": "L2410-05", "qty": 0.1, "uom": "kg", "container": "KC-40", "hu": "HU-24117-01", "bin": "KDX-T14-A", "grossKg": 0.175, "note": "0.2 mg/mL × 500 L, under nitrogen" },
+        { "material": "M-20817", "lot": "L2402-11", "qty": 0.15, "uom": "kg", "container": "KC-40", "hu": "HU-24117-02", "bin": "KDX-T14-B", "grossKg": 0.225, "note": "0.3 mg/mL × 500 L" }] },
+      { "kit": "3 of 3", "name": "Filling components and EM media", "neededBy": "15:30", "carrier": "Pallet AMR through MAL-1 (outside this use case)", "lines": [
+        { "material": "M-30101", "qty": 48000, "uom": "pc" }, { "material": "M-30102", "qty": 48000, "uom": "pc" }, { "material": "M-30103", "qty": 48000, "uom": "pc" },
+        { "material": "M-40208", "qty": 24, "uom": "ea" }, { "material": "M-40209", "qty": 30, "uom": "ea" }] }
+    ]
+  },
+
+  "process": [
+    { "phase": "A", "title": "Receive and release materials", "when": "Days before the order", "steps": [
+      { "id": "A1", "title": "Goods receipt at the dock", "zone": "WH-AMB", "who": "Warehouse operator", "system": "WMS", "params": [
+          { "name": "Transport temperature log", "text": "Within the label condition for the whole trip", "kind": "reg", "basis": "CH5" },
+          { "name": "Supplier status", "text": "Approved for this material", "kind": "reg", "basis": "CH5" },
+          { "name": "Containers and seals", "text": "Count matches the advance notice; seals intact; CoA present", "kind": "reg", "basis": "CH5" }],
+        "record": "Goods receipt, GS1-128 quarantine label (GTIN, batch, expiry), stock in quality inspection", "onFail": "Reject at dock or quarantine with a deviation" },
+      { "id": "A2", "title": "Sample in the sampling booth", "zone": "WH-SAMP", "who": "QC sampler", "system": "LIMS", "params": [
+          { "name": "Containers sampled", "text": "√n+1 for a composite; identity on every container", "kind": "reg", "basis": "ANNEX8" },
+          { "name": "Identity", "text": "Handheld Raman or NIR spectrum matches the library", "kind": "method" },
+          { "name": "Booth airflow", "min": 0.36, "max": 0.54, "uom": "m/s", "kind": "guide", "basis": "ANNEX1" },
+          { "name": "RH for hygroscopic API", "max": 40, "uom": "%", "kind": "reg", "basis": "USP659" }],
+        "record": "Sampling record, containers resealed and labelled as sampled", "onFail": "Lot stays in quarantine" },
+      { "id": "A3", "title": "Test and release", "zone": "QC-AL", "who": "QC, then QA", "system": "LIMS, ERP", "params": [
+          { "name": "Tests", "text": "Identity, assay, impurities, water content, endotoxin (parenteral grade)", "kind": "method" },
+          { "name": "Usage decision", "text": "QA signs release; status moves from quarantine to released", "kind": "reg", "basis": "ANNEX11" }],
+        "record": "Inspection lot with usage decision, batch status released", "onFail": "Rejected: blocked stock, return to supplier" },
+      { "id": "A4", "title": "Put away into the Kardex", "zone": "WH-AMB", "who": "WMS, WCS", "system": "WMS", "params": [
+          { "name": "Storage condition", "text": "Bin matches the material's condition: SC-CRT or SC-CRT-DRY", "kind": "reg", "basis": "CH3" },
+          { "name": "Slotting", "text": "By FEFO and weight; heavy containers on low trays", "kind": "site" }],
+        "record": "Stock at bin, status released", "onFail": "Held at the put-away station" },
+      { "id": "A5", "title": "Dispense to batch quantity", "zone": "WH-SAMP", "who": "Dispensing operator", "system": "WMS, MES weigh module", "params": [
+          { "name": "API weighed", "target": "150.0", "min": 149.3, "max": 150.8, "uom": "g", "kind": "site", "note": "±0.5 %, under downflow, OEB 3 containment" },
+          { "name": "Polysorbate 80 weighed", "target": "100.0", "min": 99.5, "max": 100.5, "uom": "g", "kind": "site", "note": "±0.5 %, under a nitrogen overlay" },
+          { "name": "Container", "text": "One KC-40 per line; inner bag sealed, outer bag on, label on the 100 × 90 mm face", "kind": "site" },
+          { "name": "Gross mass for the YuMi", "max": 0.45, "uom": "kg", "kind": "site", "note": "Checked on the balance; heavier lines go to a pallet kit" },
+          { "name": "Balance", "text": "Daily check passed; load above minimum weight", "kind": "reg", "basis": "USP41" },
+          { "name": "Second check", "text": "System check of material, lot and weight, or a second person", "kind": "reg", "basis": "CH5" },
+          { "name": "Dispensed hold time", "max": 7, "uom": "days", "kind": "site" }],
+        "record": "Dispensing record with gross, tare and net; handling units HU-24117-01 and HU-24117-02", "onFail": "Re-weigh or return to stock" },
+      { "id": "A6", "title": "Buffer the dispensed kit in the Kardex", "zone": "WH-AMB", "who": "WMS, WCS", "system": "WMS", "params": [
+          { "name": "Positions", "text": "Tray 14: HU-24117-01 in A, HU-24117-02 in B, label towards the access opening", "kind": "site" },
+          { "name": "Tray condition", "text": "Closed dry tray: 15–25 °C, ≤ 40 % RH, dark", "kind": "reg", "basis": "USP659" },
+          { "name": "Dispensed hold time", "max": 7, "uom": "days", "kind": "site" }],
+        "record": "Handling units at bins KDX-T14-A and KDX-T14-B", "onFail": "Hold time passed: destroy and re-dispense" }
+    ]},
+    { "phase": "B", "title": "Plan the order and the kit", "when": "Order release", "steps": [
+      { "id": "B1", "title": "Release order 24-117", "conns": ["C01", "C02"], "zone": null, "who": "Planner", "system": "ERP, MES", "params": [
+          { "name": "Batch size", "target": "500", "uom": "L", "kind": "site" },
+          { "name": "Formula per mL", "text": "API 0.3 mg, mannitol 50 mg, polysorbate 80 0.2 mg, WFI to 1 mL", "kind": "site" },
+          { "name": "Expected yield", "target": "48,000", "uom": "vials", "kind": "site" }],
+        "record": "Process order REL, reservation, in-process inspection lot", "onFail": "Order stays CRTD" },
+      { "id": "B2", "title": "Call off kit 2 of 3", "conns": ["C02b", "C03"], "zone": null, "who": "MES", "system": "MES, WMS", "params": [
+          { "name": "Needed by", "target": "14:00", "kind": "site" },
+          { "name": "Lead time to needed-by", "min": 55, "uom": "min", "kind": "site" },
+          { "name": "Carrier split", "text": "Kit 2 (two KC-40, ≤ 0.45 kg each) by YuMi; kits 1 and 3 by pallet AMR", "kind": "site" }],
+        "record": "Production material request 24117", "onFail": "Planner reschedules" },
+      { "id": "B3", "title": "Allocate lots by FEFO", "conns": ["C04"], "zone": null, "who": "WMS", "system": "WMS", "params": [
+          { "name": "Lot status", "text": "Released only; quarantine and blocked excluded", "kind": "reg", "basis": "CH5" },
+          { "name": "Retest or expiry", "text": "Not before planned goods issue; warn under 30 days", "kind": "site" },
+          { "name": "Earliest-expiring lot first", "text": "L2402-11 retest 2026-12-20: allowed, with a warning", "kind": "site" }],
+        "record": "Warehouse tasks WT-7781 and WT-7782", "onFail": "Short pick: MES and planner told" }
+    ]},
+    { "phase": "C", "title": "Pick and release in the warehouse", "when": "13:05 to 13:20", "steps": [
+      { "id": "C1", "title": "Kardex presents tray 14", "conns": ["C05", "C06", "C07"], "zone": "WH-AMB", "who": "Kardex", "system": "WCS", "params": [
+          { "name": "Tray to pick-ready", "max": 60, "uom": "s", "kind": "site" },
+          { "name": "Light curtain", "text": "Tested this shift", "kind": "reg", "basis": "ISO3691" }],
+        "record": "Task status READY_FOR_PICK", "onFail": "WCS alarm; operator picks by hand" },
+      { "id": "C2", "title": "MoMa picks onto CART-W-07", "conns": ["C08", "C09", "C10", "C11"], "zone": "WH-AMB", "who": "YuMi MoMa", "system": "Fleet", "params": [
+          { "name": "Label scan", "text": "GTIN, batch and expiry from GS1-128 match the task: 100 %", "kind": "reg", "basis": "CH5" },
+          { "name": "Gross mass per item", "max": 0.45, "uom": "kg", "kind": "site", "note": "Kit 2: 0.175 kg and 0.225 kg, against 0.5 kg per arm (ABB)" },
+          { "name": "Grip width", "max": 50, "uom": "mm", "kind": "vendor", "basis": "ABB", "note": "KC-40 is 40 mm" },
+          { "name": "Grasp", "text": "One container per grasp, placed in its own cart slot", "kind": "site" }],
+        "record": "Pick confirmation, 2 of 2 handling units scanned", "onFail": "Mismatch: item set aside, operator called" },
+      { "id": "C3", "title": "Seal and release at 1a", "checkpoint": "1a", "conns": ["C12", "C13", "C14"], "zone": "WH-AMB", "who": "Warehouse operator", "system": "WMS", "params": [
+          { "name": "Seal", "text": "T-77104 applied and scanned", "kind": "site" },
+          { "name": "Storage zone at pick", "min": 15, "max": 25, "uom": "°C", "kind": "site", "basis": "USP659" },
+          { "name": "Out-of-storage clock", "text": "Starts at 1a; limit 4 h to acceptance at 1c", "kind": "site" }],
+        "record": "1a signature, EPCIS departing event", "onFail": "Not released" },
+      { "id": "C4", "title": "Stock in transfer, transport order", "conns": ["C15", "C16"], "zone": null, "who": "WMS", "system": "WMS, ERP", "params": [
+          { "name": "Posting", "text": "Movement 313, SLoc 1000 to 1100 in transfer", "kind": "site" },
+          { "name": "Priority", "target": "P2", "kind": "site" }],
+        "record": "Material document 4900012871, TO-004181", "onFail": "Posting error held in the integration monitor" },
+      { "id": "C5", "title": "LD-90 restocks the dispensing booth for kit 3 of 3", "conns": ["W1", "W2", "W3", "W4", "W5", "W6"], "zone": "WH-AMB", "who": "Omron LD-90", "system": "WMS, Fleet", "params": [
+          { "name": "Tote", "text": "TOTE-0412: 50 KC-40 of lot KC40-2609, 4.6 kg", "kind": "site" },
+          { "name": "Payload", "max": 90, "uom": "kg", "kind": "vendor", "basis": "OMRON" },
+          { "name": "Speed in the aisle", "max": 1.0, "uom": "m/s", "kind": "site", "basis": "ISO3691" },
+          { "name": "Posting", "text": "Bin to bin inside SLoc 1000: no ERP posting", "kind": "site" }],
+        "record": "WT-7790 confirmed, TOTE-0412 at WH-SAMP; EPCIS stocking event on the backbone", "onFail": "Robot stops in the aisle; the warehouse operator brings the tote by hand" }
+    ]},
+    { "phase": "D", "title": "Through airlock MAL-2", "when": "13:20 to 13:45", "steps": [
+      { "id": "D1", "title": "Approach and open the outer door", "conns": ["C17", "C18", "C19"], "zone": "MAL-2", "who": "YuMi MoMa, MAL-2", "system": "Fleet, Building", "params": [
+          { "name": "Pressure MAL-2 vs warehouse", "min": 10, "uom": "Pa", "kind": "guide", "basis": "ANNEX1" },
+          { "name": "Interlock", "text": "Inner door closed before the outer opens", "kind": "reg", "basis": "ANNEX1" },
+          { "name": "Robot zone", "text": "MoMa qualified to AL-OUT only; never enters Grade D", "kind": "site" }],
+        "record": "Door state AL-OUT OPEN, interlock OK", "onFail": "Request refused; robot waits" },
+      { "id": "D2", "title": "Load the transfer table", "conns": ["C20", "C21"], "zone": "MAL-2", "who": "YuMi MoMa", "system": "Fleet", "params": [
+          { "name": "Load on table", "max": 30, "uom": "kg", "kind": "site" },
+          { "name": "Item spacing", "text": "All faces reachable by the spray", "kind": "site" }],
+        "record": "Load complete", "onFail": "Reposition" },
+      { "id": "D3", "title": "Spray, contact, wipe, unpack, purge", "recipe": "MAL2-MAT-01", "zone": "MAL-2", "who": "MAL-2", "system": "Building", "params": [
+          { "name": "Spray pressure", "min": 2.0, "max": 3.0, "uom": "bar", "kind": "vendor" },
+          { "name": "Wet contact", "min": 5, "uom": "min", "kind": "method", "basis": "USP1072" },
+          { "name": "Purge", "min": 3, "uom": "min", "kind": "site" },
+          { "name": "Particles ≥ 0.5 µm before inner door", "max": 3520000, "uom": "per m³", "kind": "reg", "basis": "ANNEX1" }],
+        "record": "Cycle record with every measured value", "onFail": "Fault SPR-031: doors locked, cycle restarts from spray, deviation draft (exception B)" },
+      { "id": "D4", "title": "Inner door, items on CART-D-03, record 1b", "checkpoint": "1b", "conns": ["C22", "C23", "C24"], "zone": "MAL-2", "who": "MAL-2", "system": "Building, Backbone", "params": [
+          { "name": "Pressure Grade D vs MAL-2", "min": 10, "uom": "Pa", "kind": "guide", "basis": "ANNEX1" },
+          { "name": "Clean-side cart", "text": "Clean status valid, clean hold time ≤ 72 h", "kind": "site" }],
+        "record": "1b EPCIS event with the cycle record", "onFail": "Items held in MAL-2" }
+    ]},
+    { "phase": "E", "title": "Deliver in the cleanroom", "when": "13:45 to 14:00", "steps": [
+      { "id": "E1", "title": "Sterimove carries CART-D-03 to Line 2", "conns": ["C25", "C26", "C27", "C28"], "zone": "GD-COR", "who": "Sterimove", "system": "Fleet", "params": [
+          { "name": "Speed", "max": 0.5, "uom": "m/s", "kind": "site" },
+          { "name": "Route", "text": "Grade D only; cleaned this shift", "kind": "site", "basis": "ANNEX1" },
+          { "name": "Corridor", "text": "18–22 °C, 30–60 % RH, ≥ 10 Pa over MAL-2", "kind": "site" }],
+        "record": "EPCIS arriving event at L2", "onFail": "Blocked route: fleet reroutes or a person takes over" },
+      { "id": "E2", "title": "Accept at 1c", "checkpoint": "1c", "conns": ["C29", "C30", "C31", "C32"], "zone": "GD-COR", "who": "Line operator", "system": "MES", "params": [
+          { "name": "Seal", "text": "T-77104 intact", "kind": "site" },
+          { "name": "Identity", "text": "M-10458 / M-20817, lots L2410-05 / L2402-11 match the request", "kind": "reg", "basis": "CH5" },
+          { "name": "Airlock record", "text": "1b complete, all values within recipe", "kind": "site" },
+          { "name": "Out-of-storage time", "max": 4, "uom": "h", "kind": "site" }],
+        "record": "1c signature, EPCIS accepting event", "onFail": "Rejected: return and deviation" },
+      { "id": "E3", "title": "Placed at PSA-L2, phase confirmed", "conns": ["C33", "C34"], "zone": null, "who": "WMS, MES", "system": "WMS, ERP", "params": [
+          { "name": "Posting", "text": "Movement 315 into SLoc 1100, unrestricted", "kind": "site" }],
+        "record": "Material document 4900012874, order PCNF", "onFail": "Integration monitor" }
+    ]},
+    { "phase": "F", "title": "Make the batch (eBR in MES)", "when": "14:00 to 22:00", "steps": [
+      { "id": "F1", "title": "Compound in Grade C", "zone": "GC-CMP", "who": "Compounding operator", "system": "MES", "params": [
+          { "name": "WFI temperature at addition", "min": 20, "max": 25, "uom": "°C", "kind": "site" },
+          { "name": "Order of addition", "text": "Mannitol (kit 1), then API, then polysorbate 80 (kit 2), each dissolved before the next", "kind": "site" },
+          { "name": "Mixing after API addition", "min": 30, "uom": "min", "kind": "site" },
+          { "name": "Mixing after polysorbate 80", "min": 15, "uom": "min, low shear, no foam", "kind": "site" },
+          { "name": "pH", "min": 6.8, "max": 7.2, "uom": "", "kind": "site", "note": "Adjusted with 1 M NaOH or 1 M HCl" },
+          { "name": "Osmolality", "min": 270, "max": 330, "uom": "mOsm/kg", "kind": "site" },
+          { "name": "Final volume", "target": "500", "uom": "L", "kind": "site" },
+          { "name": "Bulk hold time before filtration", "max": 24, "uom": "h at 15–25 °C", "kind": "site" }],
+        "record": "eBR compounding steps, pH meter and balance IDs", "onFail": "Hold the bulk, QA decides" },
+      { "id": "F2", "title": "Sterile filtration", "zone": "GC-CMP", "who": "Compounding operator", "system": "MES", "params": [
+          { "name": "Bioburden before filtration", "max": 10, "uom": "CFU/100 mL", "kind": "reg", "basis": "EMASTER" },
+          { "name": "Filter integrity before use, after sterilisation", "text": "Pass (PUPSIT, or documented risk assessment)", "kind": "reg", "basis": "ANNEX1" },
+          { "name": "Filter integrity after use", "text": "Bubble point at or above the vendor minimum for the filter", "kind": "reg", "basis": "ANNEX1" }],
+        "record": "Integrity test printouts linked in the eBR", "onFail": "Batch on hold; refiltration only if validated" },
+      { "id": "F3", "title": "Aseptic fill in Grade A", "zone": "GA-RABS", "who": "Filling operator", "system": "MES", "params": [
+          { "name": "Fill volume", "min": 10.2, "max": 10.4, "uom": "mL", "kind": "site" },
+          { "name": "Fill weight check", "text": "10 vials every 30 min on BAL-L2", "kind": "site" },
+          { "name": "Particles in Grade A", "text": "Continuous; ≤ 3,520 per m³ ≥ 0.5 µm and ≤ 29 per m³ ≥ 5 µm", "kind": "reg", "basis": "ANNEX1" },
+          { "name": "Settle plate exposure", "max": 4, "uom": "h per plate", "kind": "reg", "basis": "ANNEX1" }],
+        "record": "eBR fill record, EM results", "onFail": "Line stops; affected vials rejected" }
+    ]},
+    { "phase": "G", "title": "Take the sample to QC", "when": "14:30 to 14:45", "steps": [
+      { "id": "G1", "title": "Take the IPC sample", "conns": ["S01", "S02", "S03"], "zone": "GB-FILL", "who": "Line operator", "system": "MES, LIMS", "params": [
+          { "name": "Sample", "text": "3 vials from the filler infeed", "kind": "method" },
+          { "name": "Test within", "max": 60, "uom": "min of sampling", "kind": "method" }],
+        "record": "Sample S-24117-012 logged in LIMS on test plan IPC-07", "onFail": "Resample" },
+      { "id": "G2", "title": "Seal and release at 2a", "checkpoint": "2a", "conns": ["S04", "S05", "S06"], "zone": "GD-COR", "who": "Line operator", "system": "MES", "params": [
+          { "name": "Box seal", "text": "T-77120", "kind": "site" },
+          { "name": "Logger interval", "max": 1, "uom": "min", "kind": "site" },
+          { "name": "Priority", "target": "P1", "kind": "site" }],
+        "record": "2a signature, EPCIS departing event, TO-004183", "onFail": "Not released" },
+      { "id": "G3", "title": "Carry to QC and accept at 2b", "checkpoint": "2b", "conns": ["S07", "S08", "S09", "S10", "S11", "S12"], "zone": "QC-AL", "who": "Sterimove, QC sample coordinator", "system": "Fleet, LIMS", "params": [
+          { "name": "Transit temperature", "min": 15, "max": 25, "uom": "°C", "kind": "method" },
+          { "name": "Seal", "text": "T-77120 intact", "kind": "site" },
+          { "name": "Time since sampling", "max": 60, "uom": "min", "kind": "method" }],
+        "record": "2b signature; the lab clock starts", "onFail": "Rejected; resample" }
+    ]},
+    { "phase": "H", "title": "Test, review and decide", "when": "14:45 to 15:30", "steps": [
+      { "id": "H1", "title": "Prepare the sample (Andrew+)", "zone": "QC-AL", "who": "Andrew+", "system": "Lab orchestrator", "params": [
+          { "name": "Dilution", "text": "1 in 10 with mobile phase A into a 2 mL HPLC vial", "kind": "method" },
+          { "name": "Pipette error at 1,000 µL", "max": 0.8, "uom": "%", "kind": "reg", "basis": "ISO8655" },
+          { "name": "Solution stability", "max": 24, "uom": "h at 15–25 °C", "kind": "method" }],
+        "record": "Preparation log with tip, plate and vial IDs", "onFail": "Re-prepare" },
+      { "id": "H2", "title": "Run HPLC method ASSAY-12", "conns": ["S13", "S14", "S15", "S16"], "zone": "QC-AL", "who": "HPLC-1", "system": "Lab orchestrator", "params": [
+          { "name": "Column", "text": "C18, 150 × 4.6 mm, 3.5 µm, 30 °C", "kind": "method" },
+          { "name": "Mobile phase", "text": "A: 0.1 % TFA in water; B: acetonitrile; gradient; 1.0 mL/min; 10 µL injection", "kind": "method" },
+          { "name": "Injection repeatability", "max": 2.0, "uom": "% RSD (n = 5)", "kind": "method", "basis": "USP621" },
+          { "name": "Symmetry factor", "min": 0.8, "max": 1.8, "uom": "", "kind": "reg", "basis": "USP621" },
+          { "name": "Plate count", "min": 2000, "uom": "", "kind": "method" }],
+        "record": "AnIML raw data, system suitability", "onFail": "SST failure: run invalid, investigate" },
+      { "id": "H3", "title": "Review and approve at 3", "checkpoint": "3", "conns": ["S17", "S18", "S19", "S20", "S21"], "zone": "QC-AL", "who": "QC reviewer", "system": "LIMS", "params": [
+          { "name": "Assay", "min": 98.0, "max": 102.0, "uom": "% of label", "kind": "method" },
+          { "name": "Audit trail", "text": "Reviewed before approval", "kind": "reg", "basis": "ANNEX11" }],
+        "record": "Result 99.1 %, signed review, inspection lot RREC", "onFail": "Out of specification: investigation" },
+      { "id": "H4", "title": "Consume the kit", "conns": ["S22"], "zone": null, "who": "MES", "system": "MES, ERP", "params": [
+          { "name": "Posting", "text": "Goods issue 261 of L2410-05 and L2402-11 to 24-117", "kind": "site" }],
+        "record": "Material document 4900012877", "onFail": "Integration monitor" }
+    ]},
+    { "phase": "R", "title": "Return and reset", "when": "After the kit is used", "steps": [
+      { "id": "R1", "title": "Return carts, robots to chargers", "conns": ["C35", "C36"], "zone": "WH-AMB", "who": "Fleet", "system": "WMS, Fleet", "params": [
+          { "name": "Cart cleaning", "text": "Clean before next use; clean hold time 72 h", "kind": "site" },
+          { "name": "Battery", "text": "Charge to ≥ 80 % before the next mission", "kind": "site" }],
+        "record": "TO-004184, TO-004185", "onFail": "Cart tagged dirty" },
+      { "id": "R2", "title": "Accept returned material at Rb", "checkpoint": "Rb", "zone": "WH-AMB", "who": "Warehouse operator", "system": "WMS", "params": [
+          { "name": "Returned quantity", "text": "Weighed and reconciled against the issued quantity", "kind": "reg", "basis": "CH5" },
+          { "name": "Container condition", "text": "Sealed, label intact; if in doubt, quarantine", "kind": "site" },
+          { "name": "Opened KC-40", "text": "Dispensed material is not returned to stock: used or destroyed", "kind": "site" }],
+        "record": "Rb signature, stock or quarantine posting", "onFail": "Quarantine" }
+    ]}
+  ],
+
+  "maintenanceFlow": [
+    { "step": "Plan", "system": "EAM / CMMS", "text": "Maintenance and calibration plans by time, counter (picks, hours) or batch." },
+    { "step": "Order", "system": "EAM / CMMS", "text": "A due plan or a fault creates a maintenance order and reserves the spare parts." },
+    { "step": "Deliver", "system": "WMS, Fleet", "text": "WMS picks the spare from the MRO store and raises a transport order: P1 if the line is down." },
+    { "step": "Gate", "system": "MES", "text": "MES reads equipment status before each step. A blocking plan that is overdue stops the step." },
+    { "step": "Release", "system": "EAM, QA", "text": "After work on GMP equipment, checks pass and QA releases the equipment if the work had GMP impact." }
+  ],
+
+  "findings": [
+    { "id": "F1", "severity": "resolved", "title": "Kit 2 reworked to fit the YuMi", "text": "The ABB YuMi IRB 14000 lifts 0.5 kg per arm, but kit 2 was a 25 kg mannitol drum and a 1.2 kg API container. Now kit 2 is two dispensed KC-40 containers (polysorbate 80 0.175 kg gross, API 0.225 kg gross) and the drum rides in kit 1 on a pallet AMR. WMS applies the carrier rule to every line." },
+    { "id": "F2", "severity": "medium", "title": "Spare gripper fingers out of stock", "text": "SP-MO-001 has 0 on hand (reorder point 2, lead time 21 days) and the fingers are at 1,880 of 2,000 picks." },
+    { "id": "F3", "severity": "medium", "title": "MAL-2 pressure calibration due in 7 days", "text": "CA-AL-01 is due 2026-12-15 and blocks MAL-2 when overdue, which would stop every cleanroom delivery." },
+    { "id": "F4", "severity": "medium", "title": "Andrew+ calibration overdue", "text": "CA-AN-01 was due 2026-11-30. Sample preparation must be done by hand until it is calibrated." },
+    { "id": "F5", "severity": "low", "title": "API lot near retest", "text": "L2402-11 retest date is 2026-12-20. FEFO uses it now; the next lot L2409-03 is still in QC." },
+    { "id": "F6", "severity": "low", "title": "One HEPA spare against a minimum of two", "text": "SP-AL-001: reorder now (lead time 42 days)." }
+  ]
+}

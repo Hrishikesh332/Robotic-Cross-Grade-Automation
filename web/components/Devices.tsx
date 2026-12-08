@@ -81,7 +81,7 @@ export function AcceptHandheld() {
       </div>
       <ul className="mt-2">
         <Check label="Seal T-77104" value="intact" />
-        <Check label="Lots L2311-07, L2402-11" value="released" />
+        <Check label="Lots L2410-05, L2402-11" value="released" />
         <Check label="Airlock cycle (1b)" value="passed" />
         <Check label="Out of storage, limit 240 min" value="21 min" />
       </ul>

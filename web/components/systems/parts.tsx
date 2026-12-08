@@ -1,33 +1,82 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useSim } from "@/components/sim/SimProvider";
 import { Card, ConnLink, Empty, Std } from "@/components/app/atoms";
+import { useEscape, useTechnical } from "@/components/app/details";
+import { Icon } from "@/components/app/Icon";
 import { CONNECTIONS, RUNS, type Conn } from "@/lib/connections";
 import { fmtT, humanKind, type Msg } from "@/lib/sim";
 
 const CONN_BY_ID = new Map(CONNECTIONS.map((c) => [c.id, c]));
 
-/** Tabs for an object page. Panels may be server-rendered and passed in. */
-export function ObjectTabs({ tabs, initial }: { tabs: { id: string; label: string; count?: number; node: ReactNode }[]; initial?: string }) {
+type Tab = { id: string; label: string; count?: number; node: ReactNode; technical?: boolean };
+
+/** Tabs that belong to the technical layer unless a page says otherwise. */
+const TECHNICAL_TABS = new Set(["interfaces", "messages", "reference", "connections"]);
+
+/**
+ * Tabs for an object page. Panels may be server-rendered and passed in.
+ * Technical tabs (interfaces, messages, connections, reference) fold into a
+ * "More" menu unless technical details are switched on.
+ */
+export function ObjectTabs({ tabs, initial }: { tabs: Tab[]; initial?: string }) {
   const [cur, setCur] = useState(initial ?? tabs[0]?.id);
+  const [technical] = useTechnical();
+  const [menu, setMenu] = useState(false);
+  useEscape(menu, useCallback(() => setMenu(false), []));
+  const isTech = (t: Tab) => t.technical ?? TECHNICAL_TABS.has(t.id);
+  const inline = technical ? tabs : tabs.filter((t) => !isTech(t));
+  const folded = technical ? [] : tabs.filter(isTech);
+  const foldedCur = folded.find((t) => t.id === cur);
+  const tabClass = (on: boolean) =>
+    `-mb-px flex items-center gap-1 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] transition-colors ${
+      on ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+    }`;
   return (
     <div>
-      <div role="tablist" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1 [scrollbar-width:none]">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={cur === t.id}
-            onClick={() => setCur(t.id)}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[13px] transition-colors ${
-              cur === t.id ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink"
-            }`}
-          >
-            {t.label}
-            {typeof t.count === "number" && <span className="tnum ml-1.5 rounded bg-surface-2 px-1 text-[11px] text-muted">{t.count}</span>}
-          </button>
-        ))}
+      <div className="relative">
+        <div role="tablist" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1 [scrollbar-width:none]">
+          {inline.map((t) => (
+            <button key={t.id} role="tab" aria-selected={cur === t.id} onClick={() => setCur(t.id)} className={tabClass(cur === t.id)}>
+              {t.label}
+              {typeof t.count === "number" && <span className="tnum ml-0.5 rounded bg-surface-2 px-1 text-[11px] text-muted">{t.count}</span>}
+            </button>
+          ))}
+          {folded.length > 0 && (
+            <button
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              onClick={() => setMenu((v) => !v)}
+              className={`${tabClass(!!foldedCur)} ml-auto`}
+            >
+              {foldedCur ? foldedCur.label : "More"}
+              <Icon name="chevron" className={`size-3.5 transition-transform ${menu ? "rotate-180" : ""}`} />
+            </button>
+          )}
+        </div>
+        {menu && folded.length > 0 && (
+          <>
+            <button aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(false)} />
+            <div role="menu" className="anim-toast absolute right-0 top-full z-20 mt-1.5 w-56 rounded-xl border border-line bg-bg p-1 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.25)]">
+              <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wider text-faint">Technical</p>
+              {folded.map((t) => (
+                <button
+                  key={t.id}
+                  role="menuitem"
+                  onClick={() => {
+                    setCur(t.id);
+                    setMenu(false);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-surface-2 ${cur === t.id ? "font-medium text-ink" : "text-muted"}`}
+                >
+                  {t.label}
+                  {cur === t.id && <Icon name="check" className="size-3.5 text-accent" />}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
       {tabs.map((t) => (
         <div key={t.id} role="tabpanel" hidden={cur !== t.id} className="pt-5">
@@ -77,7 +126,7 @@ function RecordRow({ m, self }: { m: Msg; self: string }) {
         </span>
         <span className="font-medium">{humanKind(m.kind)}</span>
         <Std s={m.standard} />
-        <ConnLink id={m.conn} />
+        <ConnLink id={m.conn} always />
         {m.payload != null && (
           <button onClick={() => setOpen((v) => !v)} className="ml-auto text-xs text-muted hover:text-accent">
             {open ? "Hide payload" : "Payload"}
@@ -99,8 +148,14 @@ export function useConn(id: string) {
 }
 
 /** A simple data table that never pushes the page sideways. */
-export function Table({ head, rows, empty }: { head: ReactNode[]; rows: ReactNode[][]; empty?: string }) {
+export function Table({ head, rows, empty, technical = [] }: { head: ReactNode[]; rows: ReactNode[][]; empty?: string; technical?: number[] }) {
+  const [showTech] = useTechnical();
   if (!rows.length) return <Empty>{empty ?? "No records yet."}</Empty>;
+  if (!showTech && technical.length) {
+    const keep = (_: unknown, i: number) => !technical.includes(i);
+    head = head.filter(keep);
+    rows = rows.map((r) => r.filter(keep));
+  }
   return (
     <div className="overflow-x-auto rounded-lg border border-line">
       <table className="w-full text-left text-[13px]">
@@ -156,7 +211,7 @@ export function SystemConnections({ system, also = [] }: { system: string; also?
           return (
             <li key={c.id} className={`grid grid-cols-[1rem_3.25rem_minmax(0,1fr)] items-start gap-x-2 px-4 py-2 text-[13px] ${m ? "" : "text-muted"}`}>
               <span className={`mt-1.5 size-2 rounded-full ${m ? "bg-ok" : ex ? "bg-alert-soft ring-1 ring-alert/30" : "bg-surface-2 ring-1 ring-line"}`} />
-              <ConnLink id={c.id} />
+              <ConnLink id={c.id} always />
               <span className="min-w-0">
                 <span className={m ? "font-medium text-ink" : ""}>
                   {c.from} → {c.to}
