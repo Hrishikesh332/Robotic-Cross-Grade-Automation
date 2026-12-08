@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warehouse flow</title>
+  <style>
+    body {
+      margin: 0;
+      background: #fff;
+      color: #141414;
+    }
+
+    figure {
+      margin: clamp(24px, 6vw, 88px) auto;
+      padding: 0 16px;
+      max-width: 1040px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      font: 22px "Times New Roman", Times, serif;
+    }
+
+    text { fill: currentColor; }
+    .node { fill: #fff; stroke: currentColor; stroke-width: 1.4; }
+    .arrow { fill: none; stroke: currentColor; stroke-width: 1.4; }
+  </style>
+</head>
+<body>
+  <figure>
+    <svg viewBox="0 0 1040 450" role="img" aria-labelledby="title description">
+      <title id="title">Warehouse flow</title>
+      <desc id="description">Raw material enters the warehouse, which contains ERP scheduling.
+        The warehouse sends two flows to Manufacturing and receives two return flows.
+        The warehouse sends a flow to 3PL, and Manufacturing sends a flow to QMS.</desc>
+      <defs>
+        <marker id="arrowhead" viewBox="0 0 10 8" refX="10" refY="4"
+                markerWidth="8" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 4 L0 8 Z" fill="#141414"/>
+        </marker>
+      </defs>
+
+      <g text-anchor="middle">
+        <text x="104" y="126">Raw material</text>
+        <text x="104" y="315">3PL</text>
+        <text x="402" y="60">WH</text>
+        <text x="879" y="110">Manufacturing</text>
+        <text x="879" y="423">QMS</text>
+      </g>
+
+      <rect class="node" x="244" y="80" width="316" height="178"/>
+      <text x="268" y="230">ERP scheduling</text>
+      <ellipse class="node" cx="879" cy="213" rx="125" ry="81"/>
+      <rect class="node" x="825" y="183" width="108" height="60"/>
+      <text x="879" y="220" text-anchor="middle">MES</text>
+
+      <g class="arrow" marker-end="url(#arrowhead)">
+        <path d="M51 154 H244"/>
+        <path d="M332 258 V307 H139"/>
+        <path d="M777 166 C708 86 616 93 560 119"/>
+        <path d="M560 161 C641 161 702 181 759 190"/>
+        <path d="M560 218 C638 218 697 232 758 232"/>
+        <path d="M843 291 V341 H417 V258"/>
+        <path d="M879 294 V392"/>
+      </g>
+    </svg>
+  </figure>
+</body>
+</html>
