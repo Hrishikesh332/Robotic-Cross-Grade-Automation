@@ -16,12 +16,13 @@ def vda_topic(rid, what):
     return f"uagv/v2/{AGVS[rid]}/{rid}/{what}"
 
 class People(Layer):
-    """Custody app: operator, coordinator and reviewer signatures (21 CFR Part 11 style e-signatures)."""
+    """Custody app: operator, coordinator and reviewer signatures.
+    Simulated: nobody is authenticated, so these are not 21 CFR Part 11 e-signatures."""
     name = "People"
 
     def _sig(self, cp, user, meaning, **kw):
         return {"checkpoint": cp, "user": user, "meaning": meaning, "time": iso(self.t),
-                "signature": {"method": "badge + PIN", "part11": True}, **kw}
+                "signature": {"method": "simulated, no authentication", "part11": False}, **kw}
 
     def c13_sign1a(self, user):
         self.send("C13", self._sig("1a", user, "Released to transport", cart="CART-W-07", seal="T-77104"), "site/custody/1a",

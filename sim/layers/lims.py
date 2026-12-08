@@ -36,9 +36,9 @@ class LIMS(Layer):
                           "result": {"ASSAY": 99.1, "unit": "%", "spec": "98.0–102.0 %", "status": "within specification"}},
                   "site/custody/3")
 
-    def s19_result(self):
+    def s19_result(self, user):
         self.send("S19", {"QualityTestResult": {"SampleID": "S-24117-012", "Batch": ORDER, "Test": "ASSAY", "Value": 99.1,
-                                                "Unit": "%", "Spec": "98.0–102.0 %", "Result": "Pass", "ApprovedBy": "qc-rev-011"}},
+                                                "Unit": "%", "Spec": "98.0–102.0 %", "Result": "Pass", "ApprovedBy": user}},
                   "site/lims/results/S-24117-012")
 
     def s20_inspection(self):
@@ -47,8 +47,8 @@ class LIMS(Layer):
                           "sap": {"interface": "QM-IDI (inspection results from subsystems)"}},
                   "site/lims/erp/qm-idi")
 
-    def s21_status(self, backbone):
+    def s21_status(self, backbone, user):
         ev = backbone.object_event("inspecting", "conformant", "QC-AL", epcs=[sample_epc()], lots=[],
-                                   extra={"site:checkpoint": "3", "site:result": "ASSAY 99.1 % (98.0–102.0)", "site:approvedBy": "qc-rev-011"})
+                                   extra={"site:checkpoint": "3", "site:result": "ASSAY 99.1 % (98.0–102.0)", "site:approvedBy": user})
         self.send("S21", ev, "site/backbone/epcis/events")
         self.bus.custody("3", ev)

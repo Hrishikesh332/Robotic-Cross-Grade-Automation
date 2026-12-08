@@ -467,8 +467,8 @@ Connection tests pass (normal run, exception A twice, exception B). They check m
 |---|---|---|---|
 | 1 | LIMS sends the usage decision, and ERP sets `UD` by timer. No QA person decides. | `sim/layers/lims.py` (S20), `sim/layers/erp.py` | Add a QA decision step; LIMS sends results only |
 | 2 | Sample departure event (2a) has no signer | `sim/layers/mes.py` `s05_departing` | Pass the user |
-| 3 | Reviewer is hardcoded as `qc-rev-011`, whoever approves | `sim/layers/lims.py` S19, S21 | Pass the user |
-| 4 | Signatures are flagged `part11: true` with no authentication | `sim/layers/people.py` | Label as simulated |
+| 3 | Reviewer is hardcoded as `qc-rev-011`, whoever approves | `sim/layers/lims.py` S19, S21 | Fixed |
+| 4 | Signatures are flagged `part11: true` with no authentication | `sim/layers/people.py` | Fixed |
 | 5 | Events do not point to a signature, although the web app says they do | `sim/layers/backbone.py` | Add `signature_id` |
 | 6 | Custody record is in memory only | `sim/layers/backbone.py` | Say so; append-only store in the pilot |
 | 7 | Rejection at 1c leaves stock in transfer with no deviation or return | `sim/scenario.py` | Add return posting and deviation |

@@ -558,11 +558,11 @@ class Scenario:
         self.people.s18_approve3(user)
         self.checkpoints["3"] = "signed"
         yield 0.4
-        self.lims.s19_result()
+        self.lims.s19_result(user)
         yield 0.3
         self.lims.s20_inspection()
         yield 0.3
-        self.lims.s21_status(self.backbone)
+        self.lims.s21_status(self.backbone, user)
         yield 0.3
         self.mes.s22_confirm(self.erp)
         self.checkpoints["3"] = "done"

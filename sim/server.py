@@ -4,7 +4,9 @@ One asyncio loop does everything in order, so MuJoCo and its OpenGL context stay
 physics (wall time x speed), the scenario and its layer messages, state at 5 Hz, and JPEG frames of
 the selected camera at about 20 fps.
 
-    .venv/bin/python server.py [--host 127.0.0.1] [--port 8765] [--auto] [--db data/site.db | --no-db]
+    .venv/bin/python server.py [--host 127.0.0.1] [--port 8765] [--auto] [--db data/site.db | --no-db] [--origin URL]
+
+Only web pages served from this machine may connect; add others with --origin.
 
 Every run is recorded live in SQLite (store.py, default sim/data/site.db). Clients can ask for the
 history: {"cmd":"history"}, {"cmd":"history_run","id":N}, {"cmd":"lot_trace","batch":"L2402-11"}.
@@ -15,6 +17,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import time
 
 from websockets.asyncio.server import broadcast, serve
@@ -26,6 +29,9 @@ from store import DEFAULT_DB, Store
 FPS = 20
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_HZ = 5
+# Browser pages allowed to connect: ones served from this machine. None admits clients that send no
+# Origin header (scripts and tests), which web pages cannot do.
+LOCAL_ORIGINS = [None, re.compile(r"https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?")]
 
 
 class SimServer:
@@ -134,9 +140,10 @@ async def main():
     ap.add_argument("--auto", action="store_true", help="start in auto mode (signatures after 3 s)")
     ap.add_argument("--db", default=DEFAULT_DB, help="SQLite history database (default sim/data/site.db)")
     ap.add_argument("--no-db", action="store_true", help="do not record runs")
+    ap.add_argument("--origin", action="append", default=[], help="extra web origin to allow, e.g. http://192.168.1.5:3000")
     args = ap.parse_args()
     srv = SimServer(auto=args.auto, db=None if args.no_db else args.db)
-    async with serve(srv.handler, args.host, args.port, max_size=2 ** 20):
+    async with serve(srv.handler, args.host, args.port, max_size=2 ** 20, origins=LOCAL_ORIGINS + args.origin):
         print(f"sim server on ws://{args.host}:{args.port}  (cameras: {', '.join(srv.sc.hello()['cameras'])})", flush=True)
         print(f"recording runs to {srv.store.path}" if srv.store else "history off", flush=True)
         try:

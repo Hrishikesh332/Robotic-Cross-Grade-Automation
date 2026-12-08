@@ -10,7 +10,9 @@
 !.env.example
 *.pem
 *.key
-.claude/settings.local.json
+
+# Local assistant settings
+.claude/
 
 # Logs
 *.log
