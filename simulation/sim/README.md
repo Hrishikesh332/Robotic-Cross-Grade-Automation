@@ -6,7 +6,7 @@ Every move goes through the layer modules: ERP, MES, WMS, LIMS, Orchestrator, WC
 
 ## YuMi model (once, not stored in this repository)
 
-The ABB YuMi URDF and meshes (BSD licence) come from OrebroUniversity, tested at commit `fb7f57d`. From the repository root:
+The ABB YuMi URDF and meshes (BSD licence) come from OrebroUniversity, tested at commit `fb7f57d`. From the `simulation/` directory:
 
 ```bash
 git clone https://github.com/OrebroUniversity/yumi.git sim/assets/yumi_src

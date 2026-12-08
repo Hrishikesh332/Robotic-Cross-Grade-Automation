@@ -16,6 +16,8 @@ import asyncio
 import json
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
 
 from websockets.asyncio.server import broadcast, serve
 
@@ -35,6 +37,23 @@ class SimServer:
         self.store = Store(db, source="server").attach(self.sc) if db else None
         self.cams = Cameras(self.sc.world, 960, 540)
         self.clients = set()
+        self.erpnext_url = os.environ.get("ISPE_ERPNEXT_URL")
+        if self.erpnext_url:
+            from erpnext_bridge import mirror
+
+            self.erpnext_mirror = mirror
+            self.erpnext_worker = ThreadPoolExecutor(max_workers=1)
+            self.erpnext_run = uuid4().hex
+            self.sc.bus.sinks.append(self._mirror_erpnext)
+
+    def _mirror_erpnext(self, message):
+        connection = message.get("conn")
+        if connection == "C01":
+            self.erpnext_run = uuid4().hex
+        if connection in ("C01", "C33"):
+            self.erpnext_worker.submit(
+                self.erpnext_mirror, self.erpnext_url, self.erpnext_run, connection, message["payload"]
+            )
 
     def state(self):
         st = self.sc.state()

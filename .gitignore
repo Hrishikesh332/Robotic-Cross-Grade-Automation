@@ -27,19 +27,19 @@ __pycache__/
 .pytest_cache/
 
 # Simulation: local databases
-sim/data/
+simulation/sim/data/
 *.db
 *.db-shm
 *.db-wal
 
 # Simulation: generated files
-sim/out/
-sim/scene_out.xml
-sim/assets/yumi_lowpoly/
+simulation/sim/out/
+simulation/sim/scene_out.xml
+simulation/sim/assets/yumi_lowpoly/
 
 # Third-party clones (see sim/README.md)
-sim/menagerie/
-sim/assets/yumi_src/
+simulation/sim/menagerie/
+simulation/sim/assets/yumi_src/
 
 # Backup of the nested create-next-app repository
-web/.git.create-next-app.bak/
+simulation/web/.git.create-next-app.bak/
