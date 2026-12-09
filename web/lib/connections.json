@@ -1,0 +1,1279 @@
+{
+  "title": "Every connection in the problem statement's workflow, run through the focus use case",
+  "note": "Each layer message in the simulation carries one of these ids in a `conn` field. Connections are grouped by the 8 steps of the brief's example scenario. test_connections.py checks that every connection in a run fires, in order within its step. The web app shows them as a checklist that ticks live.",
+  "runs": {
+    "normal": [
+      "C01",
+      "C02",
+      "C02b",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16",
+      "C17",
+      "C18",
+      "C19",
+      "C20",
+      "C21",
+      "C22",
+      "C23",
+      "C24",
+      "C25",
+      "C26",
+      "C27",
+      "C28",
+      "C29",
+      "C30",
+      "C31",
+      "C32",
+      "C33",
+      "C34",
+      "M01",
+      "M02",
+      "M03",
+      "M04",
+      "M05",
+      "S01",
+      "S02",
+      "S03",
+      "S04",
+      "S05",
+      "S06",
+      "M06",
+      "S07",
+      "S08",
+      "S09",
+      "S10",
+      "S11",
+      "S12",
+      "S13",
+      "S14",
+      "S15",
+      "S16",
+      "S17",
+      "S18",
+      "S19",
+      "S20",
+      "S21",
+      "S22",
+      "M07",
+      "M08",
+      "M09",
+      "M10",
+      "M11",
+      "M12",
+      "M13",
+      "M14",
+      "M15",
+      "M16",
+      "M17",
+      "C35",
+      "C36",
+      "W1",
+      "W2",
+      "W3",
+      "W4",
+      "W5",
+      "W6"
+    ],
+    "exceptionA": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8",
+      "A9",
+      "A10",
+      "A11"
+    ],
+    "exceptionB": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6"
+    ],
+    "exceptionD": [
+      "D1",
+      "D2",
+      "D3",
+      "D4",
+      "D5",
+      "D6",
+      "D7",
+      "D8",
+      "D9",
+      "D10"
+    ]
+  },
+  "steps": [
+    {
+      "step": 1,
+      "title": "Manufacturing needs materials",
+      "brief": "1. Manufacturing needs raw materials, intermediates, packaging materials, consumables, or spare parts."
+    },
+    {
+      "step": 2,
+      "title": "The warehouse prepares the items and asks a robot",
+      "brief": "2. The warehouse prepares the items and asks a mobile robot to deliver them."
+    },
+    {
+      "step": 3,
+      "title": "The robot travels through the airlock into the cleanroom",
+      "brief": "3. The robot travels from the warehouse to manufacturing, through doors, lifts or an automated airlock, into a controlled or cleanroom area."
+    },
+    {
+      "step": 4,
+      "title": "Delivery to the production line",
+      "brief": "4. The robot delivers the items to a production line or directly supports the equipment."
+    },
+    {
+      "step": 5,
+      "title": "A sample is taken during production",
+      "brief": "5. During production, a sample is taken for quality testing."
+    },
+    {
+      "step": 6,
+      "title": "A robot carries the sample to the at-line QC lab",
+      "brief": "6. A mobile robot transports the sample to an at-line, on-line, in-line or central quality control laboratory."
+    },
+    {
+      "step": 7,
+      "title": "The lab plans and performs the tests",
+      "brief": "7. The laboratory plans and performs the required tests."
+    },
+    {
+      "step": 8,
+      "title": "Results and status go back to quality and manufacturing",
+      "brief": "8. The results and status information are made available and returned to the quality and manufacturing teams."
+    },
+    {
+      "step": "R",
+      "title": "And back, carts and robots return"
+    },
+    {
+      "step": "A",
+      "title": "Exception A · lot on QA hold in transit"
+    },
+    {
+      "step": "B",
+      "title": "Exception B · airlock spray-cycle fault"
+    },
+    {
+      "step": "D",
+      "title": "Exception D · dispatch blocked at 1a",
+      "brief": "Not in the brief. The YuMi weighs every unit it picks on its wrist force sensor. When a unit's weight or grasp check fails, or any other dispatch rule fails, WMS refuses the 1a signature and the MoMa takes the cart to quarantine Q1."
+    },
+    {
+      "step": "W",
+      "title": "In the warehouse at the same time, the LD-90 restocks the dispensing booth",
+      "brief": "Not one of the brief's eight steps. Ordinary warehouse logistics shares the fleet manager with the delivery. EWM replenishes the dispensing booth WH-SAMP with KC-40 kit containers for kit 3 of 3, and an Omron LD-90 carries the tote in the west aisle."
+    }
+  ],
+  "connections": [
+    {
+      "id": "C01",
+      "step": 1,
+      "from": "ERP",
+      "to": "MES",
+      "kind": "ProcessOrder",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Planner releases process order 24-117 (CRTD → REL)",
+      "summary": "Process order 24-117 (PI01) released for LINE-2 with reservation 0091872 and in-process inspection lot 030000004711 (type 03)"
+    },
+    {
+      "id": "C02",
+      "step": 1,
+      "from": "MES",
+      "to": "ERP",
+      "kind": "ProcessOrderAck",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "MES schedules the order",
+      "summary": "Order 24-117 received and scheduled on Line 2"
+    },
+    {
+      "id": "C02b",
+      "step": 1,
+      "from": "ERP",
+      "to": "WMS",
+      "kind": "ProductionMaterialRequest",
+      "standard": "SAP standard connection",
+      "trigger": "Order release creates the PMR from the order components",
+      "summary": "Production material request 24117 for PSA-L2 with the components of 24-117, kits 1–3"
+    },
+    {
+      "id": "C03",
+      "step": 1,
+      "from": "MES",
+      "to": "WMS",
+      "kind": "MaterialRequest",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Staging step 2 of 3 due",
+      "summary": "Staging call-off against PMR 24117 for kit 2 of 3, M-20817 octreotide acetate 0.059 + 0.058 kg (two KC-40) to PSA-L2, needed by 14:00"
+    },
+    {
+      "id": "C04",
+      "step": 2,
+      "from": "WMS",
+      "to": "WCS",
+      "kind": "WarehouseTask",
+      "standard": "SAP standard connection",
+      "trigger": "EWM allocates released lots by FEFO",
+      "summary": "Warehouse task to present L2410-05 and L2402-11 from the Kardex"
+    },
+    {
+      "id": "C05",
+      "step": 2,
+      "from": "WCS",
+      "to": "Robots",
+      "kind": "PresentTray",
+      "standard": "OPC UA",
+      "trigger": "Warehouse task received",
+      "summary": "KARDEX-1, bring tray 14 to the access opening"
+    },
+    {
+      "id": "C06",
+      "step": 2,
+      "from": "Robots",
+      "to": "WCS",
+      "kind": "TrayPresented",
+      "standard": "OPC UA",
+      "trigger": "Tray extended",
+      "summary": "KARDEX-1 presented tray 14"
+    },
+    {
+      "id": "C07",
+      "step": 2,
+      "from": "WCS",
+      "to": "WMS",
+      "kind": "TaskStatus",
+      "standard": "SAP standard connection",
+      "trigger": "Tray ready",
+      "summary": "Materials ready for picking at KDX"
+    },
+    {
+      "id": "C08",
+      "step": 2,
+      "from": "WMS",
+      "to": "Fleet",
+      "kind": "TransportOrder",
+      "standard": "Transport order (JSON)",
+      "trigger": "Materials ready",
+      "summary": "Pick 2 items at KDX onto CART-W-07"
+    },
+    {
+      "id": "C09",
+      "step": 2,
+      "from": "Fleet",
+      "to": "Robots",
+      "kind": "Order",
+      "standard": "VDA 5050",
+      "trigger": "Task assigned to the MoMa",
+      "summary": "YUMI-MOMA-1, dock CART-W-07, go to KDX and pick 2 items"
+    },
+    {
+      "id": "C10",
+      "step": 2,
+      "from": "Robots",
+      "to": "Fleet",
+      "kind": "State",
+      "standard": "VDA 5050",
+      "trigger": "Picks finished",
+      "summary": "YUMI-MOMA-1 finished its actions, 2 items on CART-W-07"
+    },
+    {
+      "id": "C11",
+      "step": 2,
+      "from": "Fleet",
+      "to": "WMS",
+      "kind": "TaskConfirmed",
+      "standard": "Transport order (JSON)",
+      "trigger": "Robot state",
+      "summary": "Pick confirmed, 2 of 2 lots scanned"
+    },
+    {
+      "id": "C12",
+      "step": 2,
+      "from": "WMS",
+      "to": "People",
+      "kind": "AwaitRelease",
+      "standard": "Custody app",
+      "trigger": "Cart complete and sealed",
+      "summary": "Release cart CART-W-07 at 1a"
+    },
+    {
+      "id": "C13",
+      "step": 2,
+      "from": "People",
+      "to": "WMS",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "Operator signs",
+      "summary": "1a signed by wh-op-017, released to transport"
+    },
+    {
+      "id": "C14",
+      "step": 2,
+      "from": "WMS",
+      "to": "Backbone",
+      "kind": "CustodyEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "1a signed",
+      "summary": "departing event at 1a"
+    },
+    {
+      "id": "C15",
+      "step": 2,
+      "from": "WMS",
+      "to": "ERP",
+      "kind": "GoodsMovement",
+      "standard": "SAP standard connection",
+      "trigger": "1a signed",
+      "summary": "Material doc 4900012871, mvt 313 posts M-20817 L2402-11 0.059 kg and L2410-05 0.058 kg out of SLoc 1000, in transfer to 1100"
+    },
+    {
+      "id": "C16",
+      "step": 2,
+      "from": "WMS",
+      "to": "Fleet",
+      "kind": "TransportOrder",
+      "standard": "Transport order (JSON)",
+      "trigger": "1a signed",
+      "summary": "TO-004181 moves CART-W-07 KDX → AL-OUT, P2"
+    },
+    {
+      "id": "C17",
+      "step": 3,
+      "from": "Fleet",
+      "to": "Robots",
+      "kind": "Order",
+      "standard": "VDA 5050",
+      "trigger": "TO-004181 assigned",
+      "summary": "YUMI-MOMA-1, tow CART-W-07 to AL-OUT and unload to the airlock table"
+    },
+    {
+      "id": "C18",
+      "step": 3,
+      "from": "Fleet",
+      "to": "Building",
+      "kind": "AirlockRequest",
+      "standard": "OPC UA",
+      "trigger": "MoMa approaching the airlock",
+      "summary": "Request airlock MAL-2, outer door"
+    },
+    {
+      "id": "C19",
+      "step": 3,
+      "from": "Building",
+      "to": "Fleet",
+      "kind": "DoorState",
+      "standard": "OPC UA",
+      "trigger": "Interlock checked",
+      "summary": "AL-OUT open, inner door closed"
+    },
+    {
+      "id": "C20",
+      "step": 3,
+      "from": "Robots",
+      "to": "Fleet",
+      "kind": "State",
+      "standard": "VDA 5050",
+      "trigger": "Unload finished",
+      "summary": "YUMI-MOMA-1 reports items on the airlock table"
+    },
+    {
+      "id": "C21",
+      "step": 3,
+      "from": "Fleet",
+      "to": "Building",
+      "kind": "LoadComplete",
+      "standard": "OPC UA",
+      "trigger": "Robot clear of the door",
+      "summary": "Load complete, start the cycle"
+    },
+    {
+      "id": "C22",
+      "step": 3,
+      "from": "Building",
+      "to": "Backbone",
+      "kind": "CustodyEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "Spray, wipe, unpack and transfer done",
+      "summary": "1b airlock cycle record, items on CART-D-03"
+    },
+    {
+      "id": "C23",
+      "step": 3,
+      "from": "Building",
+      "to": "Fleet",
+      "kind": "CleanSideReady",
+      "standard": "OPC UA",
+      "trigger": "Inner transfer done",
+      "summary": "Items on CART-D-03 at AL-IN"
+    },
+    {
+      "id": "C24",
+      "step": 3,
+      "from": "Fleet",
+      "to": "WMS",
+      "kind": "OrderStatus",
+      "standard": "Transport order (JSON)",
+      "trigger": "Clean side ready",
+      "summary": "TO-004181 finished"
+    },
+    {
+      "id": "C25",
+      "step": 4,
+      "from": "WMS",
+      "to": "Fleet",
+      "kind": "TransportOrder",
+      "standard": "Transport order (JSON)",
+      "trigger": "TO-004181 finished",
+      "summary": "TO-004182 moves CART-D-03 AL-IN → L2, P2"
+    },
+    {
+      "id": "C26",
+      "step": 4,
+      "from": "Fleet",
+      "to": "Robots",
+      "kind": "Order",
+      "standard": "VDA 5050",
+      "trigger": "TO-004182 assigned",
+      "summary": "STERIMOVE-1, dock under CART-D-03 and carry it to L2"
+    },
+    {
+      "id": "C27",
+      "step": 4,
+      "from": "Robots",
+      "to": "Fleet",
+      "kind": "State",
+      "standard": "VDA 5050",
+      "trigger": "Arrived",
+      "summary": "STERIMOVE-1 at L2, cart set down"
+    },
+    {
+      "id": "C28",
+      "step": 4,
+      "from": "Fleet",
+      "to": "Backbone",
+      "kind": "CustodyEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "Arrived",
+      "summary": "arriving event at L2"
+    },
+    {
+      "id": "C29",
+      "step": 4,
+      "from": "MES",
+      "to": "People",
+      "kind": "AwaitAccept",
+      "standard": "Custody app",
+      "trigger": "Arrival event, identity checked",
+      "summary": "Accept at 1c, Line 2"
+    },
+    {
+      "id": "C30",
+      "step": 4,
+      "from": "People",
+      "to": "MES",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "Line operator signs",
+      "summary": "1c signed by line-op-022, accepted"
+    },
+    {
+      "id": "C31",
+      "step": 4,
+      "from": "MES",
+      "to": "Backbone",
+      "kind": "CustodyEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "1c signed",
+      "summary": "accepting event at 1c"
+    },
+    {
+      "id": "C32",
+      "step": 4,
+      "from": "MES",
+      "to": "WMS",
+      "kind": "Accepted",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "1c signed",
+      "summary": "Kit 2 of 3 accepted at Line 2"
+    },
+    {
+      "id": "C33",
+      "step": 4,
+      "from": "WMS",
+      "to": "ERP",
+      "kind": "GoodsMovement",
+      "standard": "SAP standard connection",
+      "trigger": "Acceptance confirmed",
+      "summary": "Material doc 4900012874, mvt 315 places the stock in SLoc 1100 (PSA-L2), unrestricted"
+    },
+    {
+      "id": "C34",
+      "step": 4,
+      "from": "MES",
+      "to": "ERP",
+      "kind": "ProductionPerformance",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Acceptance confirmed",
+      "summary": "Phase confirmation on 24-117, staging kit 2 of 3 done, order REL → PCNF"
+    },
+    {
+      "id": "M01",
+      "step": 5,
+      "from": "MES",
+      "to": "Robots",
+      "kind": "JobOrder",
+      "standard": "OPC UA",
+      "trigger": "Line cleared and equipment gate passed",
+      "summary": "Job order to VSL-L2, compound 24-117 to master recipe MR-OCT200-500 v3.0 (ISA-95 job control)"
+    },
+    {
+      "id": "M02",
+      "step": 5,
+      "from": "Robots",
+      "to": "MES",
+      "kind": "JobResponse",
+      "standard": "OPC UA",
+      "trigger": "Bulk made up to volume",
+      "summary": "VSL-L2 job response reports WFI temperature, mixing times, pH and final volume of the bulk"
+    },
+    {
+      "id": "M03",
+      "step": 5,
+      "from": "MES",
+      "to": "LIMS",
+      "kind": "QualityTestRequest",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Bioburden sample taken before filtration",
+      "summary": "Bioburden sample S-24117-010 logged on test plan BB-01; result in 3 to 5 days"
+    },
+    {
+      "id": "M04",
+      "step": 5,
+      "from": "Robots",
+      "to": "MES",
+      "kind": "TestResult",
+      "standard": "OPC UA",
+      "trigger": "Pre-use integrity test finished",
+      "summary": "FIT-L2, pre-use bubble point of the sterilising filter, pass"
+    },
+    {
+      "id": "M05",
+      "step": 5,
+      "from": "MES",
+      "to": "Robots",
+      "kind": "JobOrder",
+      "standard": "OPC UA",
+      "trigger": "Bulk filtered, kit 3 at the filler",
+      "summary": "Job order to FILLER-L2 to fill 88,000 6R vials at 5.6 mL; PackML state to EXECUTE"
+    },
+    {
+      "id": "S01",
+      "step": 5,
+      "from": "MES",
+      "to": "People",
+      "kind": "SamplingStep",
+      "standard": "Custody app",
+      "trigger": "Production reaches the sampling step",
+      "summary": "eBR sampling step, take in-process sample S-24117-012 at Line 2"
+    },
+    {
+      "id": "S02",
+      "step": 5,
+      "from": "MES",
+      "to": "LIMS",
+      "kind": "SampleLogin",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Sampling step started",
+      "summary": "Sample login for S-24117-012, batch 24-117, test plan IPC-07"
+    },
+    {
+      "id": "S03",
+      "step": 5,
+      "from": "LIMS",
+      "to": "MES",
+      "kind": "SampleRegistered",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Test plan read",
+      "summary": "Registered with destination at-line QC lab, P1, test within 60 min"
+    },
+    {
+      "id": "S04",
+      "step": 5,
+      "from": "People",
+      "to": "MES",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "Line operator signs",
+      "summary": "2a signed by line-op-022, sample released, seal T-77120"
+    },
+    {
+      "id": "S05",
+      "step": 5,
+      "from": "MES",
+      "to": "Backbone",
+      "kind": "CustodyEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "2a signed",
+      "summary": "departing event at 2a"
+    },
+    {
+      "id": "S06",
+      "step": 6,
+      "from": "MES",
+      "to": "Fleet",
+      "kind": "TransportOrder",
+      "standard": "Transport order (JSON)",
+      "trigger": "2a signed",
+      "summary": "TO-004183 moves the sample box L2 → QC-AL, P1"
+    },
+    {
+      "id": "M06",
+      "step": 5,
+      "from": "Robots",
+      "to": "MES",
+      "kind": "JobResponse",
+      "standard": "OPC UA",
+      "trigger": "Filler reaches COMPLETE",
+      "summary": "FILLER-L2 job response reports fill complete, vials filled and rejected, fill duration"
+    },
+    {
+      "id": "S07",
+      "step": 6,
+      "from": "Fleet",
+      "to": "Robots",
+      "kind": "Order",
+      "standard": "VDA 5050",
+      "trigger": "P1 assigned to the nearest qualified robot",
+      "summary": "STERIMOVE-1, carry the sample box to QC-AL"
+    },
+    {
+      "id": "S08",
+      "step": 6,
+      "from": "Robots",
+      "to": "Fleet",
+      "kind": "State",
+      "standard": "VDA 5050",
+      "trigger": "Arrived",
+      "summary": "STERIMOVE-1 at QC-AL"
+    },
+    {
+      "id": "S09",
+      "step": 6,
+      "from": "Fleet",
+      "to": "Backbone",
+      "kind": "CustodyEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "Arrived",
+      "summary": "arriving event at QC-AL, with transit temperature"
+    },
+    {
+      "id": "S10",
+      "step": 6,
+      "from": "LIMS",
+      "to": "People",
+      "kind": "AwaitAccept",
+      "standard": "Custody app",
+      "trigger": "Arrival event",
+      "summary": "Accept sample at 2b"
+    },
+    {
+      "id": "S11",
+      "step": 7,
+      "from": "People",
+      "to": "LIMS",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "QC sample coordinator signs",
+      "summary": "2b signed by qc-coord-004, accepted, lab clock started"
+    },
+    {
+      "id": "S12",
+      "step": 7,
+      "from": "LIMS",
+      "to": "Backbone",
+      "kind": "CustodyEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "2b signed",
+      "summary": "accepting event at 2b"
+    },
+    {
+      "id": "S13",
+      "step": 7,
+      "from": "LIMS",
+      "to": "Lab",
+      "kind": "RunRequest",
+      "standard": "SiLA 2",
+      "trigger": "Sample accepted",
+      "summary": "Lab orchestrator, run test plan IPC-07 on S-24117-012"
+    },
+    {
+      "id": "S14",
+      "step": 7,
+      "from": "Lab",
+      "to": "Robots",
+      "kind": "RunMethod",
+      "standard": "OPC UA LADS",
+      "trigger": "Run scheduled",
+      "summary": "HPLC-1, run method ASSAY-12"
+    },
+    {
+      "id": "S15",
+      "step": 7,
+      "from": "Robots",
+      "to": "Lab",
+      "kind": "RunComplete",
+      "standard": "AnIML",
+      "trigger": "Run finished",
+      "summary": "HPLC-1 run complete, raw data stored"
+    },
+    {
+      "id": "S16",
+      "step": 7,
+      "from": "Lab",
+      "to": "LIMS",
+      "kind": "Results",
+      "standard": "AnIML",
+      "trigger": "Data processed",
+      "summary": "Results for S-24117-012"
+    },
+    {
+      "id": "S17",
+      "step": 8,
+      "from": "LIMS",
+      "to": "People",
+      "kind": "AwaitReview",
+      "standard": "Custody app",
+      "trigger": "Results in",
+      "summary": "Review and approve result at 3"
+    },
+    {
+      "id": "S18",
+      "step": 8,
+      "from": "People",
+      "to": "LIMS",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "QC reviewer signs",
+      "summary": "3 approved by qc-rev-011"
+    },
+    {
+      "id": "S19",
+      "step": 8,
+      "from": "LIMS",
+      "to": "MES",
+      "kind": "Result",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Result approved",
+      "summary": "Result into eBR, assay 99.1 % within specification"
+    },
+    {
+      "id": "S20",
+      "step": 8,
+      "from": "LIMS",
+      "to": "ERP",
+      "kind": "InspectionResult",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Result approved",
+      "summary": "Results recorded on inspection lot 030000004711, ASSAY 99.1 % (RREC); QA's usage decision follows at disposition (M16)"
+    },
+    {
+      "id": "S21",
+      "step": 8,
+      "from": "LIMS",
+      "to": "Backbone",
+      "kind": "StatusEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "Result approved",
+      "summary": "Result status published for QA and the batch timeline"
+    },
+    {
+      "id": "S22",
+      "step": 8,
+      "from": "MES",
+      "to": "ERP",
+      "kind": "ProductionPerformance",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Result received",
+      "summary": "Phase confirmation on 24-117 with goods issue 261 of L2410-05 and L2402-11"
+    },
+    {
+      "id": "M07",
+      "step": 8,
+      "from": "MES",
+      "to": "People",
+      "kind": "AwaitReview",
+      "standard": "Custody app",
+      "trigger": "Every phase complete and the yield reconciled",
+      "summary": "Batch record 24-117 ready for review by exception (BR)"
+    },
+    {
+      "id": "M08",
+      "step": 8,
+      "from": "People",
+      "to": "MES",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "Production supervisor signs",
+      "summary": "BR signed by prod-sup-031, batch record reviewed by exception"
+    },
+    {
+      "id": "M09",
+      "step": 8,
+      "from": "MES",
+      "to": "ERP",
+      "kind": "ProductionPerformance",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Batch record reviewed",
+      "summary": "Order 24-117 reports quantity produced and yield; batch record reviewed, ready for QA disposition"
+    },
+    {
+      "id": "M10",
+      "step": 8,
+      "from": "LIMS",
+      "to": "MES",
+      "kind": "QualityTestResult",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Bioburden result approved in LIMS",
+      "summary": "Bioburden of S-24117-010 before filtration, 2 CFU/100 mL (limit 10), closes the last open result of the batch record"
+    },
+    {
+      "id": "M11",
+      "step": 8,
+      "from": "MES",
+      "to": "QMS",
+      "kind": "BatchProductionRecord",
+      "standard": "ISA-88 Part 4 (BatchML)",
+      "trigger": "Batch record reviewed and no result open",
+      "summary": "Batch record 24-117 to QA with the review-by-exception result, every exception and its deviation link"
+    },
+    {
+      "id": "M12",
+      "step": 8,
+      "from": "QMS",
+      "to": "People",
+      "kind": "AwaitDisposition",
+      "standard": "Custody app",
+      "trigger": "Batch record received",
+      "summary": "Batch 24-117 ready for QA disposition (QA), with whatever blocks release"
+    },
+    {
+      "id": "M13",
+      "step": 8,
+      "from": "People",
+      "to": "QMS",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "QA officer signs",
+      "summary": "QA disposition signed by qa-off-007: released for QP certification, or on hold while a rule fails or a deviation is open"
+    },
+    {
+      "id": "M14",
+      "step": 8,
+      "from": "QMS",
+      "to": "People",
+      "kind": "AwaitCertification",
+      "standard": "Custody app",
+      "trigger": "QA released the batch for certification",
+      "summary": "Batch 24-117 ready for QP certification (QP); only after a release"
+    },
+    {
+      "id": "M15",
+      "step": 8,
+      "from": "People",
+      "to": "QMS",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "Qualified Person certifies",
+      "summary": "QP certification signed by qp-001 and entered in the QP register (EU GMP Annex 16)"
+    },
+    {
+      "id": "M16",
+      "step": 8,
+      "from": "QMS",
+      "to": "ERP",
+      "kind": "UsageDecision",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Disposition complete",
+      "summary": "Usage decision A on inspection lot 030000004711; batch 24-117 unrestricted once certified, restricted while on hold"
+    },
+    {
+      "id": "M17",
+      "step": 8,
+      "from": "QMS",
+      "to": "Backbone",
+      "kind": "StatusEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "Disposition complete",
+      "summary": "Batch status of 24-117 published for the batch timeline: released, or on hold"
+    },
+    {
+      "id": "C35",
+      "step": "R",
+      "from": "WMS",
+      "to": "Fleet",
+      "kind": "TransportOrder",
+      "standard": "Transport order (JSON)",
+      "trigger": "Order closed",
+      "summary": "Return empty carts; robots to chargers"
+    },
+    {
+      "id": "C36",
+      "step": "R",
+      "from": "Fleet",
+      "to": "Robots",
+      "kind": "Order",
+      "standard": "VDA 5050",
+      "trigger": "Return orders",
+      "summary": "YUMI-MOMA-1 to CH-W, STERIMOVE-1 to CH-D"
+    },
+    {
+      "id": "A1",
+      "step": "A",
+      "from": "ERP",
+      "to": "WMS",
+      "kind": "LotStatus",
+      "standard": "SAP standard connection",
+      "trigger": "QA puts L2402-11 on hold",
+      "summary": "Batch L2402-11 status restricted (QA hold), stock blocked for picking"
+    },
+    {
+      "id": "A2",
+      "step": "A",
+      "from": "ERP",
+      "to": "MES",
+      "kind": "LotStatus",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "QA puts L2402-11 on hold",
+      "summary": "Batch L2402-11 status restricted (QA hold)"
+    },
+    {
+      "id": "A3",
+      "step": "A",
+      "from": "ERP",
+      "to": "Backbone",
+      "kind": "StatusEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "Hold set",
+      "summary": "Lot status change published"
+    },
+    {
+      "id": "A4",
+      "step": "A",
+      "from": "Orchestrator",
+      "to": "Fleet",
+      "kind": "Divert",
+      "standard": "Transport order (JSON)",
+      "trigger": "Open order holds the lot",
+      "summary": "Divert TO-004181 to quarantine Q1"
+    },
+    {
+      "id": "A5",
+      "step": "A",
+      "from": "Fleet",
+      "to": "Robots",
+      "kind": "OrderUpdate",
+      "standard": "VDA 5050",
+      "trigger": "Divert received",
+      "summary": "YUMI-MOMA-1 order update, go to Q1"
+    },
+    {
+      "id": "A6",
+      "step": "A",
+      "from": "Orchestrator",
+      "to": "People",
+      "kind": "Exception",
+      "standard": "Internal",
+      "trigger": "Diversion started",
+      "summary": "Flow board shows exception A, lot hold in transit"
+    },
+    {
+      "id": "A7",
+      "step": "A",
+      "from": "MES",
+      "to": "ERP",
+      "kind": "ProductionPerformance",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Kit diverted",
+      "summary": "Kit 2 of 3 delayed by lot hold; order 24-117 stays REL, needed-by moved"
+    },
+    {
+      "id": "A8",
+      "step": "A",
+      "from": "WMS",
+      "to": "People",
+      "kind": "AwaitQuarantine",
+      "standard": "Custody app",
+      "trigger": "MoMa at Q1",
+      "summary": "Accept cart into quarantine at Q1"
+    },
+    {
+      "id": "A9",
+      "step": "A",
+      "from": "People",
+      "to": "WMS",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "Operator signs",
+      "summary": "Q1 signed by wh-op-017, accepted into blocked stock"
+    },
+    {
+      "id": "A10",
+      "step": "A",
+      "from": "WMS",
+      "to": "Backbone",
+      "kind": "CustodyEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "Q1 signed",
+      "summary": "holding event at Q1"
+    },
+    {
+      "id": "A11",
+      "step": "A",
+      "from": "WMS",
+      "to": "ERP",
+      "kind": "GoodsMovement",
+      "standard": "SAP standard connection",
+      "trigger": "Q1 signed",
+      "summary": "Mvt 314 reverses 313 for both lots back to SLoc 1000, then mvt 344 moves L2402-11 to blocked stock"
+    },
+    {
+      "id": "B1",
+      "step": "B",
+      "from": "Building",
+      "to": "Fleet",
+      "kind": "AirlockFault",
+      "standard": "OPC UA",
+      "trigger": "Spray cycle fails",
+      "summary": "MAL-2 fault, doors locked, items held"
+    },
+    {
+      "id": "B2",
+      "step": "B",
+      "from": "Building",
+      "to": "Orchestrator",
+      "kind": "AirlockFault",
+      "standard": "OPC UA",
+      "trigger": "Spray cycle fails",
+      "summary": "MAL-2 spray-cycle fault"
+    },
+    {
+      "id": "B3",
+      "step": "B",
+      "from": "Orchestrator",
+      "to": "People",
+      "kind": "Exception",
+      "standard": "Internal",
+      "trigger": "Fault received",
+      "summary": "Flow board shows exception B, airlock fault"
+    },
+    {
+      "id": "B4",
+      "step": "B",
+      "from": "People",
+      "to": "Building",
+      "kind": "Reset",
+      "standard": "OPC UA",
+      "trigger": "Flow controller resets",
+      "summary": "Reset MAL-2, restart cycle from spraying"
+    },
+    {
+      "id": "B5",
+      "step": "B",
+      "from": "Building",
+      "to": "Fleet",
+      "kind": "CycleRestarted",
+      "standard": "OPC UA",
+      "trigger": "Reset accepted",
+      "summary": "MAL-2 cycle restarted"
+    },
+    {
+      "id": "B6",
+      "step": "B",
+      "from": "Orchestrator",
+      "to": "QMS",
+      "kind": "DeviationDraft",
+      "standard": "Internal",
+      "trigger": "Cycle had to repeat",
+      "summary": "Deviation draft, airlock cycle repeated after fault"
+    },
+    {
+      "id": "D1",
+      "step": "D",
+      "from": "WMS",
+      "to": "People",
+      "kind": "DispatchBlocked",
+      "standard": "Custody app",
+      "trigger": "Dispatch gate fails at 1a",
+      "summary": "1a blocked, HU-24117-02 failed the weight check and the release signature is refused"
+    },
+    {
+      "id": "D2",
+      "step": "D",
+      "from": "WMS",
+      "to": "Fleet",
+      "kind": "TransportOrder",
+      "standard": "Transport order (JSON)",
+      "trigger": "1a blocked",
+      "summary": "TO-004181 diverted, CART-W-07 KDX → quarantine Q1"
+    },
+    {
+      "id": "D3",
+      "step": "D",
+      "from": "Fleet",
+      "to": "Robots",
+      "kind": "Order",
+      "standard": "VDA 5050",
+      "trigger": "TO-004181 diverted",
+      "summary": "YUMI-MOMA-1, tow CART-W-07 from KDX to Q1"
+    },
+    {
+      "id": "D4",
+      "step": "D",
+      "from": "Orchestrator",
+      "to": "People",
+      "kind": "Exception",
+      "standard": "Internal",
+      "trigger": "1a blocked",
+      "summary": "Flow board shows exception D, dispatch blocked at 1a"
+    },
+    {
+      "id": "D5",
+      "step": "D",
+      "from": "Orchestrator",
+      "to": "QMS",
+      "kind": "DeviationDraft",
+      "standard": "Internal",
+      "trigger": "Weight check failed",
+      "summary": "Deviation draft, kit container weight outside tolerance at pick"
+    },
+    {
+      "id": "D6",
+      "step": "D",
+      "from": "MES",
+      "to": "ERP",
+      "kind": "ProductionPerformance",
+      "standard": "ISA-95 (B2MML)",
+      "trigger": "Kit blocked at 1a",
+      "summary": "Kit 2 of 3 delayed by a blocked container; order 24-117 stays REL, needed-by moved"
+    },
+    {
+      "id": "D7",
+      "step": "D",
+      "from": "WMS",
+      "to": "People",
+      "kind": "AwaitQuarantine",
+      "standard": "Custody app",
+      "trigger": "MoMa at Q1",
+      "summary": "Accept cart into quarantine at Q1"
+    },
+    {
+      "id": "D8",
+      "step": "D",
+      "from": "People",
+      "to": "WMS",
+      "kind": "Signature",
+      "standard": "Custody app",
+      "trigger": "Operator signs",
+      "summary": "Q1 signed by wh-op-017, failed unit accepted into blocked stock"
+    },
+    {
+      "id": "D9",
+      "step": "D",
+      "from": "WMS",
+      "to": "Backbone",
+      "kind": "CustodyEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "Q1 signed",
+      "summary": "holding event at Q1"
+    },
+    {
+      "id": "D10",
+      "step": "D",
+      "from": "WMS",
+      "to": "ERP",
+      "kind": "GoodsMovement",
+      "standard": "SAP standard connection",
+      "trigger": "Q1 signed",
+      "summary": "Mvt 344 moves the failed container's batch quantity to blocked stock in SLoc 1000"
+    },
+    {
+      "id": "W1",
+      "step": "W",
+      "from": "WMS",
+      "to": "Fleet",
+      "kind": "TransportOrder",
+      "standard": "Transport order (JSON)",
+      "trigger": "EWM sees WH-SAMP below its KC-40 minimum for the next kit",
+      "summary": "Replenishment WT-7790 moves tote TOTE-0412 with 50 KC-40 (lot KC40-2609, released) from WH-P1 to the dispensing booth WH-SAMP"
+    },
+    {
+      "id": "W2",
+      "step": "W",
+      "from": "Fleet",
+      "to": "Robots",
+      "kind": "Order",
+      "standard": "VDA 5050",
+      "trigger": "Fleet manager assigns the task to the LD-90, the third vendor in the same queue",
+      "summary": "Order WT-7790 to LD90-1 (Omron), from CH-L pick TOTE-0412 at WH-P1, drop at the WH-SAMP hatch, back to CH-L. West aisle only, no node shared with the MoMa"
+    },
+    {
+      "id": "W3",
+      "step": "W",
+      "from": "Robots",
+      "to": "Fleet",
+      "kind": "State",
+      "standard": "VDA 5050",
+      "trigger": "Roller transfer at the WH-P1 pick face finished",
+      "summary": "LD90-1 loaded TOTE-0412 at WH-P1 (4.6 kg on the roller top)"
+    },
+    {
+      "id": "W4",
+      "step": "W",
+      "from": "Robots",
+      "to": "Fleet",
+      "kind": "State",
+      "standard": "VDA 5050",
+      "trigger": "Roller transfer into the booth hatch finished",
+      "summary": "LD90-1 handed TOTE-0412 into the WH-SAMP hatch; action drop-tote FINISHED"
+    },
+    {
+      "id": "W5",
+      "step": "W",
+      "from": "Fleet",
+      "to": "WMS",
+      "kind": "TaskConfirmed",
+      "standard": "Transport order (JSON)",
+      "trigger": "Fleet manager closes the task",
+      "summary": "WT-7790 confirmed, TOTE-0412 at WH-SAMP. Bin to bin inside storage location 1000, so EWM posts nothing to ERP"
+    },
+    {
+      "id": "W6",
+      "step": "W",
+      "from": "WMS",
+      "to": "Backbone",
+      "kind": "ObjectEvent",
+      "standard": "EPCIS 2.0",
+      "trigger": "EWM confirms WT-7790",
+      "summary": "stocking event for TOTE-0412 with 50 KC-40 of lot KC40-2609, moved from WH-P1 to WH-SAMP by LD90-1"
+    }
+  ]
+}

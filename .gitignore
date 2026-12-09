@@ -1,0 +1,55 @@
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/
+
+# Logs
+*.log
+MUJOCO_LOG.TXT
+
+# Node / Next.js
+node_modules/
+.next/
+*.tsbuildinfo
+web/next-env.d.ts
+web/AGENTS.md
+web/CLAUDE.md
+web/public/sim/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Simulation: local history database and generated files
+sim/data/
+*.db
+*.db-shm
+*.db-wal
+sim/out/
+sim/scene_out.xml
+
+# Third-party models, cloned locally (see README)
+sim/assets/
+sim/menagerie/
+
+# Working material kept outside the repository
+pitch/
+diagrams/
+framework/
+workflow/
+DATA_MODEL.md
+WAREHOUSE.md
+TEAM_ONE.md
+sim/ERP.md
+web/.git.create-next-app.bak/
